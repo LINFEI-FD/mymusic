@@ -94,7 +94,7 @@ def in_installer():
     try:
         if os.path.exists('/tmp/force_installer'):
             return True
-        src = subprocess.check_output(['findmnt', '-no', 'SOURCE', '/'], text=True, timeout=5).strip()
+        src = subprocess.check_output(['findmnt', '-no', 'SOURCE', '/media/root-ro' if os.path.isdir('/media/root-ro') else '/'], text=True, timeout=5).strip()
         if '[' in src:
             src = src.split('[')[0]
         pk = subprocess.check_output(['lsblk', '-no', 'PKNAME', src], text=True, timeout=5).strip().splitlines()
@@ -1979,7 +1979,7 @@ def cpu_usage_pct():
 
 def _root_disk_dev():
     try:
-        src = subprocess.check_output(['findmnt', '-no', 'SOURCE', '/'], text=True, timeout=5).strip()
+        src = subprocess.check_output(['findmnt', '-no', 'SOURCE', '/media/root-ro' if os.path.isdir('/media/root-ro') else '/'], text=True, timeout=5).strip()
         if '[' in src:
             src = src.split('[')[0]
         pk = subprocess.check_output(['lsblk', '-no', 'PKNAME', src], text=True, timeout=5).strip().splitlines()
@@ -2756,7 +2756,7 @@ def get_system():
         up = float(_read_file('/proc/uptime').split()[0])
     except Exception:
         pass
-    st = os.statvfs('/')
+    st = os.statvfs('/media/root-ro' if os.path.isdir('/media/root-ro') else '/')
     total = st.f_blocks * st.f_frsize
     free = st.f_bavail * st.f_frsize
     mem = {}
