@@ -2,7 +2,7 @@
 
 > 完整逐轮构建记录为内部文档，不随源码发布。这里只列面向用户的版本摘要。
 
-## v0.9.1（2026-12-30 · 构建 R67）— Docker 轻量版
+## v0.9.1（2026-12-30 · 构建 R68）— Docker 轻量版
 
 - 新增 `MYMUSIC_DOCKER=1` 模式 + `Dockerfile` + `docker/entrypoint.sh` + `docker-compose.yml`
 - Docker 版保留：网页控制台 / 本地曲库 / 网络电台 / 队列 / 歌单 / 网页播放

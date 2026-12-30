@@ -12,7 +12,7 @@
   <a href="https://mymusic.bogole.com/guide.html">安装教程</a>
 </p>
 
-当前版本 **v0.9.1**（构建 R67，2026-12-30）· 测试版 · 许可证 **GPL-3.0-or-later**
+当前版本 **v0.9.1**（构建 R68，2026-12-30）· 测试版 · 许可证 **GPL-3.0-or-later**
 
 ---
 
@@ -82,8 +82,8 @@ MyMusic 是一套面向 **x86 小主机** 的中文数播（数字音频播放�
 
 到 <https://mymusic.bogole.com/download.html> 下载当前版本镜像：
 
-- `MyMusic-X86_64-0.9.1.img.zst` — 596,636,206 B
-- SHA-256：`456e331ac7a2a52a8fc40a91d1676cbb36ec0a6724a1136960d5e561594e9b1c`
+- `MyMusic-X86_64-0.9.1.img.zst` — 1,302,836,842 B
+- SHA-256：`53e26440e8362744386b165e557c5477a89aa03cb8cf03204ec319b779ac1d98`
 - 用 Rufus（DD 模式）写到 U 盘（≥ 8 GB），UEFI 启动 → 中文安装向导 → 装到内部硬盘 / eMMC
 
 ### 方式 B：在 Debian 12 上从源码安装
