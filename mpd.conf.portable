@@ -1,0 +1,53 @@
+# 我的音乐 / mymusic — portable MPD config (Debian 12, x86_64)
+# Installed to /etc/mpd.conf by install.sh (旧的会备份为 .pre-mymusic)
+
+music_directory     "/var/lib/mpd/music"
+playlist_directory  "/var/lib/mpd/playlists"
+db_file             "/var/lib/mpd/tag_cache"
+log_file            "/var/log/mpd.log"
+user                "mpd"
+group               "audio"
+bind_to_address     "any"
+port                "6600"
+auto_update         "no"
+
+state_file          "/var/lib/mpd/state"
+restore_paused      "yes"
+
+input {
+    plugin "curl"
+}
+
+# 本地 / 蓝牙输出 → asound.conf 里的 mymusic 链（由 /api/audio/apply 生成）
+audio_output {
+    type        "alsa"
+    name        "alsa"
+    device      "mymusic"
+    dop         "no"
+}
+
+# 「网页」输出：httpd 转码流（端口 8890，MP3 192k，48k 原生 → 免重采样）
+audio_output {
+    type            "httpd"
+    name            "web"
+    port            "8890"
+    bind_to_address "0.0.0.0"
+    encoder         "lame"
+    bitrate         "192"
+    format          "48000:16:2"
+    enabled         "no"
+}
+
+# 预留（multiroom 用；默认关）
+audio_output {
+    type            "fifo"
+    enabled         "no"
+    name            "multiroom"
+    path            "/tmp/snapfifo"
+    format          "44100:16:2"
+}
+
+audio_buffer_size   "2048"
+max_connections     "20"
+max_playlist_length "81920"
+filesystem_charset  "UTF-8"

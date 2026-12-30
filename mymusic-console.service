@@ -1,0 +1,22 @@
+[Unit]
+Description=MyMusic console UI (tty1)
+After=local-fs.target mymusic.service
+Wants=mymusic.service
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mymusic-console.sh
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=no
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

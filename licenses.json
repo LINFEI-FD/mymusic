@@ -1,0 +1,11 @@
+[
+  {"name": "我的音乐", "version": "2.0.0", "license": "GPL-3.0-or-later", "url": ""},
+  {"name": "MPD", "pkg": "mpd", "version": "", "license": "GPL-2+", "url": "https://www.musicpd.org/"},
+  {"name": "BlueALSA (bluez-alsa-utils)", "pkg": "bluez-alsa-utils", "version": "", "license": "Expat (MIT)", "url": "https://github.com/arkq/bluez-alsa"},
+  {"name": "shairport-sync", "pkg": "shairport-sync", "version": "3.3.8", "license": "MIT", "url": "https://github.com/mikebrady/shairport-sync"},
+  {"name": "upmpdcli", "pkg": "upmpdcli", "version": "1.9.17", "license": "LGPL-2.1+", "url": "https://www.lesbonscomptes.com/upmpdcli/"},
+  {"name": "Samba", "pkg": "samba", "version": "4.17.12", "license": "GPL-3.0+", "url": "https://www.samba.org/"},
+  {"name": "Avahi", "pkg": "avahi-daemon", "version": "0.8", "license": "LGPL-2.1+", "url": "https://avahi.org/"},
+  {"name": "wsdd", "pkg": "wsdd", "version": "0.9", "license": "MIT", "url": "https://github.com/christgau/wsdd"},
+  {"name": "Python", "pkg": "python3", "version": "3.11", "license": "PSF-2.0", "url": "https://www.python.org/"}
+]

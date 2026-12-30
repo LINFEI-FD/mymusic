@@ -1,0 +1,7 @@
+[Unit]
+Description=Reconnect paired Bluetooth speaker when disconnected
+After=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wom-bt-autoconnect.sh

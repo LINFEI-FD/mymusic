@@ -1,0 +1,13 @@
+[Unit]
+Description=Windows 网络发现 (wsdd)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mymusic-wsdd
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

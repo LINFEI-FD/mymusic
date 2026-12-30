@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyMusic 我的音乐 · 中文数播系统｜x86 小主机家庭音乐中枢</title>
+<meta name="robots" content="index,follow">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0b0a14">
+<meta name="keywords" content="数播系统,中文数播,数字音乐播放器,音乐服务器,x86 数播,x86 小主机,家庭音乐系统,AirPlay,UPnP,DLNA,MPD,本地曲库,网络电台,黑胶唱片界面,MyMusic">
+<meta name="description" content="MyMusic（我的音乐）是一款基于 x86 小主机的中文数播系统：本地曲库、网络电台、AirPlay、UPnP/DLNA、蓝牙音箱、SMB 文件共享，还有唱片机式播放界面。v0.9.1安装镜像公开下载。">
+<meta property="og:title" content="MyMusic 我的音乐 · 中文数播系统">
+<meta property="og:description" content="MyMusic 中文数播系统：把一台 x86 小主机，变成全家的音乐中枢。">
+<meta property="og:image" content="https://mymusic.bogole.com/assets/og.png">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css?v=60">
+<link rel="canonical" href="https://mymusic.bogole.com/">
+<meta property="og:url" content="https://mymusic.bogole.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MyMusic · 我的音乐">
+<meta property="og:image" content="https://mymusic.bogole.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mymusic.bogole.com/assets/og.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MyMusic · 我的音乐",
+"alternateName":"MyMusic","operatingSystem":"Linux (Debian 12, x86_64)","applicationCategory":"MultimediaApplication",
+"description":"面向 x86 小主机的家庭音乐系统：本地曲库、网络电台、AirPlay、UPnP/DLNA、蓝牙、SMB 文件共享。",
+"url":"https://mymusic.bogole.com/","downloadUrl":"https://mymusic.bogole.com/download.html",
+"softwareVersion":"0.9.1","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"inLanguage":"zh-CN"}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","@id":"https://mymusic.bogole.com/#website","url":"https://mymusic.bogole.com/","name":"MyMusic · 我的音乐","alternateName":"MyMusic 中文数播系统","inLanguage":"zh-CN","description":"MyMusic 中文数播系统：x86 小主机家庭音乐中枢","publisher":{"@id":"https://mymusic.bogole.com/#organization"}},
+{"@type":"Organization","@id":"https://mymusic.bogole.com/#organization","name":"MyMusic","url":"https://mymusic.bogole.com/","logo":{"@type":"ImageObject","url":"https://mymusic.bogole.com/assets/logo.png"},"email":"790467208@qq.com"}
+]}
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "MyMusic 是什么？", "acceptedAnswer": {"@type": "Answer", "text": "MyMusic（我的音乐）是一套面向 x86 小主机的中文数播系统：一条 USB 安装镜像装好即用，提供本地曲库、网络电台、AirPlay、UPnP/DLNA、蓝牙与 SMB 文件共享，以及唱片机式网页播放界面。"}}, {"@type": "Question", "name": "需要什么硬件？", "acceptedAnswer": {"@type": "Answer", "text": "任意 x86_64 小主机（Dell Wyse 3040 已实机验证），U 盘 ≥ 8 GB 用于写盘安装。详见下载页的硬件要求。"}}, {"@type": "Question", "name": "怎样安装 MyMusic？", "acceptedAnswer": {"@type": "Answer", "text": "下载 .img.zst 镜像 → 用 Rufus 写到 U 盘 → UEFI 启动 → 中文安装向导装到内部硬盘 / eMMC。详见安装教程。"}}, {"@type": "Question", "name": "支持哪些播放方式？", "acceptedAnswer": {"@type": "Answer", "text": "本地曲库（FLAC / WAV / MP3 等）、网络电台、AirPlay、UPnP / DLNA、蓝牙音箱、SMB 共享，以及网页端和安卓 App 遥控。"}}, {"@type": "Question", "name": "和成品数播有什么区别？", "acceptedAnswer": {"@type": "Answer", "text": "MyMusic 让闲置的 x86 小主机 / 瘦客户机变成家庭音乐中枢，无需另购专用硬件；系统、网页控制台和文档都是中文。"}}, {"@type": "Question", "name": "免费吗？", "acceptedAnswer": {"@type": "Answer", "text": "当前是 v0.9.1 公开测试版，镜像可免费下载；项目代码基于 GPLv3 许可证。"}}]}
+</script>
+</head>
+<body>
+
+<a class="announce" href="#contact">🎉 MyMusic v0.9.1上线 · 欢迎试用系统并反馈 →</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="MyMusic"><span>MyMusic<small> 我的音乐</small></span></a>
+    <nav class="nav" aria-label="主导航">
+      <a class="here" href="index.html">首页</a>
+      <a href="features.html">功能介绍</a>
+      <a href="download.html">下载</a>
+      <a href="guide.html">安装教程</a>
+      <a href="changelog.html">更新日志</a>
+      <a href="#contact">联系我们</a>
+      <a class="dl" href="download.html">下载镜像</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ Hero：大图介绍 ============ -->
+<section class="hero hero-x">
+  <div class="wrap hero-center">
+    <span class="badge"><i></i> MyMusic · 中文数播系统 · v0.9.1</span>
+    <h1>把一台 <span class="grad">x86 小主机</span><br>变成全家的音乐中枢</h1>
+    <p class="lead">本地曲库 · 网络电台 · AirPlay · UPnP/DLNA · 蓝牙 · SMB<br><em>一条 USB 镜像，安装后即可使用。</em></p>
+    <div class="cta">
+      <a class="btn primary btn-lg" href="download.html">下载镜像 <span aria-hidden="true">↓</span></a>
+      <a class="btn ghost btn-lg" href="features.html">查看功能</a>
+    </div>
+    <ul class="hero-meta">
+      <li>镜像 596 MB（zst）</li>
+      <li data-mf="version">0.9.1</li>
+      <li>更新 <span data-mf="date">2026-12-25</span></li>
+    </ul>
+  </div>
+  <div class="herostage">
+    <img src="assets/shots/hero.webp" width="1912" height="956" alt="MyMusic 沉浸模式：黑胶唱片、频谱波形与背景">
+  </div>
+</section>
+
+<!-- ============ 核心特性（截图） ============ -->
+<section id="features" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">核心特性</div>
+      <h2>界面预览</h2>
+      <p>播放界面、本地曲库、网络电台与系统设置的实际界面。</p>
+    </div>
+
+    <div class="shotgrid reveal">
+      <figure class="shotcard wide">
+        <img src="assets/shots/home-vinyl.webp" loading="lazy" alt="黑胶唱片机界面：唱片、歌名、码率">
+        <figcaption class="sc-cap"><b>黑胶唱片机界面</b><span>唱片随播放旋转，歌名、格式、码率清晰显示</span></figcaption>
+      </figure>
+      <figure class="shotcard">
+        <img src="assets/shots/home-radio.webp" loading="lazy" alt="网络电台列表">
+        <figcaption class="sc-cap"><b>网络电台</b><span>106 个电台 · 分类 · 搜索</span></figcaption>
+      </figure>
+      <figure class="shotcard">
+        <img src="assets/shots/home-stats.webp" loading="lazy" alt="设置与系统状态">
+        <figcaption class="sc-cap"><b>设置与状态</b><span>版本 / 地址 / 存储 / 运行时长</span></figcaption>
+      </figure>
+      <figure class="shotcard wide">
+        <img src="assets/shots/home-player.webp" loading="lazy" alt="底部播放控制条">
+        <figcaption class="sc-cap"><b>播放控制条</b><span>进度 · 上一曲 / 播放 / 下一曲 · 音量 · 队列</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="chips reveal">
+      <span class="chip">AirPlay 接收</span>
+      <span class="chip">UPnP / DLNA</span>
+      <span class="chip">蓝牙音箱</span>
+      <span class="chip">SMB 文件共享</span>
+      <span class="chip">本地曲库</span>
+      <span class="chip">手机遥控</span>
+      <span class="chip">首次设置向导</span>
+      <span class="chip">Wi-Fi 配置 / 热点</span>
+    </div>
+
+    <div class="cta reveal">
+      <a class="btn ghost" href="features.html">查看全部功能介绍 →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 下载入口 ============ -->
+<section id="download" class="alt">
+  <div class="wrap">
+    <div class="dl-card reveal">
+      <div class="dl-head">
+        <div>
+          <span class="tag">当前版本 · 测试版</span>
+          <h3>v0.9.1</h3>
+          <p>版本 <span class="mono" data-mf="version">0.9.1</span> · 构建 <span data-mf="build">R65</span> · <span data-mf="date">2026-12-25</span></p>
+        </div>
+        <div class="dl-size">596 MB<small>.img.zst 压缩镜像</small></div>
+      </div>
+      <p class="note" style="margin-top:16px"><span class="mono">MyMusic-X86_64-0.9.1.img.zst</span> · USB 安装器镜像 · UEFI 启动 · U 盘 ≥ 8GB</p>
+      <div class="dl-actions">
+        <a class="btn primary" href="https://qiniu.bogole.com//mymusic/MyMusic-X86_64-0.9.1.img.zst?v=1.02">高速下载（596 MB）</a>
+        <a class="btn ghost" href="https://pan.baidu.com/s/14eOD8y-kFa56ZmPvkYA30w?pwd=uq3z" target="_blank" rel="noopener">百度网盘（提取码 uq3z）</a>
+        <a class="btn ghost" href="download.html">下载页：校验 / 写盘 / 硬件 →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 常见问题 ============ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">常见问题</div>
+      <h2>关于 MyMusic 的常见问题</h2>
+    </div>
+    <div class="faq reveal">
+      <details><summary>MyMusic 是什么？</summary><p>MyMusic（我的音乐）是一套面向 x86 小主机的<strong>中文数播系统</strong>：一条 USB 安装镜像装好即用，提供本地曲库、网络电台、AirPlay、UPnP/DLNA、蓝牙与 SMB 文件共享，以及唱片机式网页播放界面。</p></details>
+      <details><summary>需要什么硬件？</summary><p>任意 x86_64 小主机（Dell Wyse 3040 已实机验证），U 盘 ≥ 8 GB 用于写盘安装。详见<a href="download.html">下载页</a>的硬件要求。</p></details>
+      <details><summary>怎样安装 MyMusic？</summary><p>下载 .img.zst 镜像 → 用 Rufus 写到 U 盘 → UEFI 启动 → 中文安装向导装到内部硬盘 / eMMC。详见<a href="guide.html">安装教程</a>。</p></details>
+      <details><summary>支持哪些播放方式？</summary><p>本地曲库（FLAC / WAV / MP3 等）、网络电台、AirPlay、UPnP / DLNA、蓝牙音箱、SMB 共享，以及网页端和安卓 App 遥控。</p></details>
+      <details><summary>和成品数播有什么区别？</summary><p>MyMusic 让闲置的 x86 小主机 / 瘦客户机变成家庭音乐中枢，无需另购专用硬件；系统、网页控制台和文档都是中文。</p></details>
+      <details><summary>免费吗？</summary><p>当前是 v0.9.1 公开测试版，镜像可免费下载；项目代码基于 GPLv3 许可证。</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="26" height="26"><span>MyMusic · 我的音乐</span></a>
+        <p style="margin-top:10px">v0.9.1 · R65 · 2026-12-25</p>
+      </div>
+      <nav>
+        <a href="features.html">功能介绍</a>
+        <a href="download.html">下载</a>
+        <a href="guide.html">安装教程</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="shubo.html">数播是什么</a>
+        <a href="index.html#faq">常见问题</a>
+        <a href="#contact">联系我们</a>
+      </nav>
+    </div>
+    <div class="footer-contact" id="contact">
+      <b>联系我们 · 欢迎试用并反馈</b>
+      <span>邮箱 <a href="mailto:790467208@qq.com">790467208@qq.com</a></span>
+      <button type="button" class="wxlink" data-wx title="点击出示微信二维码">微信 <span class="mono">wxid_c4yrhprd8cd821</span></button>
+    </div>
+    <div class="legal">
+      <span>© <span data-year>2026</span> MyMusic · 我的音乐 · v0.9.1</span>
+      <span class="foot-stats" id="siteStats" title="页面浏览次数 / 下载按钮点击次数"></span>
+      <span>欢迎试用并反馈</span>
+    </div>
+  </div>
+</footer>
+
+<dialog id="lightbox"><img src="" alt=""></dialog>
+<script src="assets/app.js?v=59"></script>
+</body>
+</html>

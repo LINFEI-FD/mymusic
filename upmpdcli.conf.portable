@@ -1,0 +1,17 @@
+# 我的音乐 / mymusic — upmpdcli (UPnP/DLNA) 可移植配置
+# 下方 friendlyname 的主机名由 install.sh 自动填入
+friendlyname = {{HOSTNAME}} 我的音乐
+avfriendlyname = {{HOSTNAME}} 我的音乐
+ohproductroom = {{HOSTNAME}} 我的音乐
+openhome = 1
+cachedir = /tmp/upmpdclicache
+loglevel = 2
+checkcontentformat = 0
+mpdport = 6600
+
+# 外部音量：走 /etc/mymusic/config.json 指定的 ALSA card/mixer
+externalvolumecontrol = 1
+getexternalvolume = /usr/local/bin/mymusic-getvolume
+onvolumechange = /usr/local/bin/mymusic-setvolume
+
+ohmetapersist = 1

@@ -1,0 +1,21 @@
+# MyMusic · 我的音乐
+
+> MyMusic 是一套面向 x86 小主机的免费中文数播系统（v0.9.1）。一条 USB 安装镜像，把闲置的 x86 小主机 / 瘦客户机变成家庭音乐中枢：本地曲库、网络电台、AirPlay、UPnP/DLNA、蓝牙、SMB 文件共享，以及唱片机式网页播放界面。
+
+## 页面
+
+- [首页 / MyMusic 我的音乐](https://mymusic.bogole.com/): 产品概览、界面预览、下载入口
+- [功能介绍](https://mymusic.bogole.com/features.html): 播放界面、本地曲库、网络电台、多协议投放、网页控制台、安卓 App
+- [下载](https://mymusic.bogole.com/download.html): v0.9.1 镜像下载、SHA-256、硬件要求
+- [安装教程](https://mymusic.bogole.com/guide.html): 写 U 盘、安装、首次设置、常见问题
+- [更新日志](https://mymusic.bogole.com/changelog.html): 版本更新记录
+- [数播系统是什么？](https://mymusic.bogole.com/shubo.html): 数播（数字音频播放器）入门
+- [x86 小主机做数播](https://mymusic.bogole.com/x86-shubo.html): 用旧瘦客户机 / 小主机搭建家庭数播的完整指南
+
+## 关键事实
+
+- 当前版本：v0.9.1（构建 R65，2026-12-25）
+- 镜像：MyMusic-X86_64-0.9.1.img.zst（596,741,179 B）
+- 适用：x86_64 小主机（Dell Wyse 3040 已验证）
+- 许可证：GPLv3
+- 联系：790467208@qq.com

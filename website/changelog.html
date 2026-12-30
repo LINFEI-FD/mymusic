@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>更新日志 · MyMusic 中文数播系统</title>
+<meta name="robots" content="index,follow">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="theme-color" content="#0b0a14">
+<meta name="keywords" content="数播系统更新日志,MyMusic 更新,v0.9.1">
+<meta name="description" content="MyMusic 中文数播系统更新日志：v0.9.1公开发布等重大更新。">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css?v=60">
+<link rel="canonical" href="https://mymusic.bogole.com/changelog.html">
+<meta property="og:url" content="https://mymusic.bogole.com/changelog.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MyMusic · 我的音乐">
+<meta property="og:image" content="https://mymusic.bogole.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mymusic.bogole.com/assets/og.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://mymusic.bogole.com/"},{"@type":"ListItem","position":2,"name":"更新日志","item":"https://mymusic.bogole.com/changelog.html"}]}
+</script>
+</head>
+<body>
+
+<a class="announce" href="#contact">🎉 MyMusic v0.9.1上线 · 欢迎试用系统并反馈 →</a>
+
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="MyMusic"><span>MyMusic<small> 我的音乐</small></span></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="features.html">功能介绍</a>
+      <a href="download.html">下载</a>
+      <a href="guide.html">安装教程</a>
+      <a class="here" href="changelog.html">更新日志</a>
+      <a href="#contact">联系我们</a>
+      <a class="dl" href="download.html">下载镜像</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc-page">
+  <div class="wrap">
+    <div class="eyebrow">更新日志</div>
+    <h1>重大更新</h1>
+    <p class="sub">v0.9.1 · 最新 2026-12-25</p>
+
+    <div class="prose">
+      <ul class="tl">
+        <li>
+          <div class="ver">2026-12-25 · v0.9.1（构建 R65）</div>
+          <h3>远程挂载安全、音效重做与体验优化</h3>
+          <ul>
+            <li>远程挂载失效安全机制：显示「失效」状态，可「重新挂载」/「移除」；NAS 挂不上不再拖垮曲库 / 电台</li>
+            <li>音效重做：低音增强 / 人声清晰 / 高音明亮（十段均衡）+ 宽声场</li>
+            <li>全屏页面居中；侧边栏显示 设备名称 / 设备地址</li>
+            <li>关机 / 重启网页端状态提示，重启完成自动刷新；断线自动重连提示</li>
+          </ul>
+        </li>
+        <li>
+          <div class="ver">2026-12-24 · v0.9.1（构建 R58）</div>
+          <h3>存储空间、蓝牙与播放队列完善</h3>
+          <ul>
+            <li>存储空间：新建 / 卸载 / 重新挂载 / 删除；按名字做曲库文件夹与 SMB 共享，修复写入权限</li>
+            <li>播放队列分「本地音乐 / 网络电台」；播放歌单只收本地歌曲，电台用收藏</li>
+            <li>蓝牙：扫描弹窗、设备状态区分、连接重试与中文错误提示；连接过的设备可忘记</li>
+            <li>曲库：文件夹播放、批量创建歌单、多选改名「创建歌单」；可按 本地 / 远程 筛选</li>
+            <li>主机控制台首页：按实际存储空间显示占用（去掉未分配）</li>
+            <li>修复：删除存储空间失败 / 复活、SMB 写入权限、远程 SMB 共享跟随存储空间等</li>
+          </ul>
+        </li>
+        <li>
+          <div class="ver">2026-12-23 · v0.9 测试版公开发布</div>
+          <h3>第一个公开测试版上线</h3>
+          <ul>
+            <li>USB 安装器镜像 + 首次设置向导，x86 小主机装完即用</li>
+            <li>唱片机式播放界面 · 本地曲库 · 网络电台</li>
+            <li>AirPlay · UPnP / DLNA · 蓝牙 · SMB 多协议投放</li>
+            <li>网页控制台 · 手机网页 / 安卓 App · kiosk 桌面</li>
+            <li>网页访问鉴权 · SSH 开关 · 存储空间管理</li>
+            <li>多 WiFi 自动连接 · 换网后 Windows 网络发现 · 手机端适配</li>
+          </ul>
+        </li>
+        <li>
+          <div class="ver">2026-12-21 · 账号 / 鉴权 / 存储</div>
+          <h3>账号与数据管理完善</h3>
+          <ul>
+            <li>SMB 需要登录：用户名 = 网页用户名，密码 = 网页访问密码</li>
+            <li>网页访问鉴权 · 30 天登录态 · SSH 登录开关</li>
+            <li>存储空间创建 / 删除</li>
+            <li>安装器唯一化（machine-id / SSH host key / 分区 UUID）</li>
+          </ul>
+        </li>
+        <li>
+          <div class="ver">v0.9.0-test 初版</div>
+          <h3>MyMusic 系统</h3>
+          <ul>
+            <li>USB 安装器 → 中文 TUI 安装到 x86 小主机</li>
+            <li>MPD 播放 · 本地曲库 · 网络电台 · AirPlay · UPnP/DLNA · 蓝牙 · SMB</li>
+            <li>网页控制台 · kiosk 桌面 · 控制台 TUI</li>
+          </ul>
+        </li>
+      </ul>
+
+      完整变更记录在项目文档 <code>05-版本变更.md</code> / <code>FIXLOG.md</code> 中。</p>
+      <p><a class="btn ghost sm" href="download.html">← 回到下载</a></p>
+      <p>欢迎试用 MyMusic 并反馈：邮箱 <a href="mailto:790467208@qq.com">790467208@qq.com</a> · 微信 <button type="button" class="wxlink" data-wx title="点击出示微信二维码">wxid_c4yrhprd8cd821</button>（点击出示二维码）。</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="26" height="26"><span>MyMusic · 我的音乐</span></a>
+        <p style="margin-top:10px">v0.9.1 · R65 · 2026-12-24</p>
+      </div>
+      <nav>
+        <a href="index.html">首页</a>
+        <a href="features.html">功能介绍</a>
+        <a href="download.html">下载</a>
+        <a href="guide.html">安装教程</a>
+        <a href="changelog.html">更新日志</a>
+        <a href="shubo.html">数播是什么</a>
+        <a href="index.html#faq">常见问题</a>
+        <a href="#contact">联系我们</a>
+      </nav>
+    </div>
+    <div class="footer-contact" id="contact">
+      <b>联系我们 · 欢迎试用并反馈</b>
+      <span>邮箱 <a href="mailto:790467208@qq.com">790467208@qq.com</a></span>
+      <button type="button" class="wxlink" data-wx title="点击出示微信二维码">微信 <span class="mono">wxid_c4yrhprd8cd821</span></button>
+    </div>
+    <div class="legal">
+      <span>© <span data-year>2026</span> MyMusic · 我的音乐 · v0.9.1</span>
+      <span class="foot-stats" id="siteStats" title="页面浏览次数 / 下载按钮点击次数"></span>
+      <span>欢迎试用并反馈</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js?v=59"></script>
+</body>
+</html>

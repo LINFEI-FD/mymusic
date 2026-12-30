@@ -1,0 +1,25 @@
+// 我的音乐 / mymusic — shairport-sync (AirPlay) 可移植配置
+// 下方 name 的主机名由 install.sh 自动填入
+general =
+{
+    name = "{{HOSTNAME}}";
+    ignore_volume_control = "yes";
+};
+
+diagnostics =
+{
+    log_verbosity = 0;
+};
+
+alsa =
+{
+    output_device = "mymusic";
+};
+
+metadata =
+{
+    enabled = "yes";
+    include_cover_art = "no";
+    socket_address = "127.0.0.1";
+    socket_port = 5555;
+};

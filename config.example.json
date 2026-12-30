@@ -1,0 +1,7 @@
+{
+  "audio": {"card": null, "mixer": null},
+  "wifi": {"iface": null},
+  "bluetooth": {"hci": null},
+  "paths": {"data": null, "radio": null},
+  "setup_done": false
+}

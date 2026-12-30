@@ -1,0 +1,27 @@
+[Unit]
+Description=MyMusic host kiosk (cog + cage, tty1)
+After=local-fs.target mymusic.service
+Wants=mymusic.service
+Conflicts=getty@tty1.service mymusic-console.service
+After=getty@tty1.service mymusic-console.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mymusic-kiosk.sh
+User=mymusic
+SupplementaryGroups=video audio render input
+Environment=LIBSEAT_BACKEND=seatd
+RuntimeDirectory=mymusic-kiosk
+RuntimeDirectoryMode=0700
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=no
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

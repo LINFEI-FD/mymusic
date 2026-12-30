@@ -1,0 +1,162 @@
+[
+ {
+  "service": "webradio",
+  "name": "AsiaFM 亚洲音乐",
+  "uri": "http://asiafm.hk:8000/asiafm"
+ },
+ {
+  "service": "webradio",
+  "name": "AsiaFM 亚洲经典",
+  "uri": "http://goldfm.cn:8000/goldfm"
+ },
+ {
+  "service": "webradio",
+  "name": "AsiaFM 亚洲天空",
+  "uri": "http://funradio.cn:8000/funradio"
+ },
+ {
+  "service": "webradio",
+  "name": "AsiaFM HD音乐",
+  "uri": "http://asiafm.hk:8000/asiahd"
+ },
+ {
+  "service": "webradio",
+  "name": "Listen Moe",
+  "uri": "https://kathy.torontocast.com:2880/;?type=http"
+ },
+ {
+  "service": "webradio",
+  "name": "M.T.Radio",
+  "uri": "http://mtradio.xbo.tw:8000/"
+ },
+ {
+  "service": "webradio",
+  "name": "Yggdrasil Radio",
+  "uri": "http://yggdrasilradio.net:8000/"
+ },
+ {
+  "service": "webradio",
+  "name": "Ibiza Global Radio",
+  "uri": "http://ibizaglobalradio.streaming-pro.com:8024/"
+ },
+ {
+  "service": "webradio",
+  "name": "SomaFM: Space Station Soma",
+  "uri": "https://ice2.somafm.com/spacestation-128-aac"
+ },
+ {
+  "service": "webradio",
+  "name": "纯音乐 · Ambient Sleeping Pill",
+  "uri": "https://radio.stereoscenic.com:443/asp-h"
+ },
+ {
+  "service": "webradio",
+  "name": "纯音乐 · GREAT 93",
+  "uri": "http://103.246.19.203:9005/stream"
+ },
+ {
+  "service": "webradio",
+  "name": "纯音乐 · Sweet Melodies",
+  "uri": "http://radio.sweetmelodies.tk:8000/stream"
+ },
+ {
+  "service": "webradio",
+  "name": "纯音乐 · 100% COVERS LOUNGE",
+  "uri": "http://az1.mediacp.eu:8060/radio.mp3"
+ },
+ {
+  "service": "webradio",
+  "name": "电音 · DEEP FM",
+  "uri": "http://shout.amgradio.ru:80/DeepFM"
+ },
+ {
+  "service": "webradio",
+  "name": "电音 · SHTORM FM",
+  "uri": "http://shout.amgradio.ru:80/shtormfm"
+ },
+ {
+  "service": "webradio",
+  "name": "电音 · Mystery FM IBIZA",
+  "uri": "http://streams.mysteryfm.nl:9012"
+ },
+ {
+  "service": "webradio",
+  "name": "电音 · Deja Vu Radio",
+  "uri": "https://adas.dejavuradio.hu:8178/dejavuradiolq"
+ },
+ {
+  "service": "webradio",
+  "name": "DJ · Dance Wave",
+  "uri": "https://dancewave.online:443/dance.mp3"
+ },
+ {
+  "service": "webradio",
+  "name": "DJ · MEGA DANCE",
+  "uri": "http://shout.amgradio.ru:80/megadance"
+ },
+ {
+  "service": "webradio",
+  "name": "DJ · REMIX FM",
+  "uri": "http://shout.amgradio.ru:80/RemixFM"
+ },
+ {
+  "service": "webradio",
+  "name": "梦核 · RADIO CAFE",
+  "uri": "http://shout.amgradio.ru:80/Cafe"
+ },
+ {
+  "service": "webradio",
+  "name": "梦核 · CHILLA FM",
+  "uri": "http://shout.amgradio.ru:80/ChillaFM"
+ },
+ {
+  "service": "webradio",
+  "name": "梦核 · Hirschmilch Chillout",
+  "uri": "https://hirschmilch.de:7000/chillout.aac"
+ },
+ {
+  "service": "webradio",
+  "name": "梦核 · SmoothLounge",
+  "uri": "http://216.235.84.3:80/2586_128.mp3"
+ },
+ {
+  "service": "webradio",
+  "name": "动漫 · Kawaii Anime Radio",
+  "uri": "http://158.69.227.214:8137/stream"
+ },
+ {
+  "service": "webradio",
+  "name": "动漫 · OnlyHit Japan",
+  "uri": "http://stream.onlyhit.us:80/japanS_64"
+ },
+ {
+  "service": "webradio",
+  "name": "动漫 · Otakus Dream",
+  "uri": "http://streaming0103.sonicpanelradio.com:8144/stream"
+ },
+ {
+  "service": "webradio",
+  "name": "动漫 · CALMRADIO J Pop",
+  "uri": "http://216.235.95.106:21928/stream"
+ },
+ {
+  "service": "webradio",
+  "name": "流行 · ANTENNE BAYERN",
+  "uri": "http://stream.antenne.de:80/antenne"
+ },
+ {
+  "service": "webradio",
+  "name": "流行 · RETRO HIT",
+  "uri": "http://shout.amgradio.ru:80/Retro"
+ },
+ {
+  "service": "webradio",
+  "name": "流行 · HOROSHEE RADIO",
+  "uri": "http://shout.amgradio.ru:80/Horoshee"
+ },
+ {
+  "service": "webradio",
+  "name": "流行 · ANTENNE Oldies",
+  "uri": "http://stream.antenne.de:80/oldies-but-goldies"
+ }
+]
