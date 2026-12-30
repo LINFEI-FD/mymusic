@@ -15,6 +15,7 @@ import re
 import secrets
 import socket
 import subprocess
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -247,18 +248,66 @@ def _auth_hash(pw, salt):
     return hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), bytes.fromhex(salt), 120000).hex()
 
 
-def _smb_sync_password(pw):
-    """把 Samba 账号 mymusic 的密码同步为网页访问密码（一个密码两处用）"""
+# SMB 共享使用独立的凭据（不再与网页登录密码同步）
+SMB_AUTH_FILE = os.path.join(CFG_DIR, 'smb_auth.json')
+SMB_USER = 'mymusic'
+
+
+def smb_password_set():
+    return os.path.exists(SMB_AUTH_FILE)
+
+
+def smb_set_password(pw):
+    """设置 SMB 共享密码（独立于网页访问密码）。"""
+    pw = str(pw or '')
+    if len(pw) < 8:
+        raise MPDError('SMB 密码至少 8 位')
+    inp = pw + '\n' + pw + '\n'
     try:
-        inp = str(pw) + '\n' + str(pw) + '\n'
-        r = subprocess.run(['smbpasswd', '-s', 'mymusic'], input=inp, text=True,
+        r = subprocess.run(['smbpasswd', '-s', '-a', SMB_USER], input=inp, text=True,
                            capture_output=True, timeout=20)
-        if r.returncode != 0:
-            r = subprocess.run(['smbpasswd', '-s', '-a', 'mymusic'], input=inp, text=True,
-                               capture_output=True, timeout=20)
-        return r.returncode == 0
+    except FileNotFoundError:
+        raise MPDError('未安装 Samba（smbpasswd 不存在）')
+    if r.returncode != 0:
+        raise MPDError('设置 SMB 密码失败：' + ((r.stderr or r.stdout or '').strip()[:120]))
+    os.makedirs(CFG_DIR, exist_ok=True)
+    with open(SMB_AUTH_FILE, 'w', encoding='utf-8') as f:
+        json.dump({'username': SMB_USER, 'updated': int(time.time())}, f)
+    try:
+        os.chmod(SMB_AUTH_FILE, 0o600)
     except Exception:
-        return False
+        pass
+    try:
+        _smb_write_user_map()
+        subprocess.run(['systemctl', 'try-restart', 'smbd'], capture_output=True, timeout=20)
+    except Exception:
+        pass
+    return True
+
+
+def smb_clear_password():
+    """停用 SMB 共享账号（网页访问不受影响）。"""
+    try:
+        subprocess.run(['smbpasswd', '-d', SMB_USER], capture_output=True, timeout=20)
+    except Exception:
+        pass
+    try:
+        os.remove(SMB_AUTH_FILE)
+    except Exception:
+        pass
+    return True
+
+
+def _smb_auth_migrate():
+    """升级迁移：旧版把网页密码同步给 Samba。
+    拆分后若尚未单独设置过 SMB 密码，先停用 Samba 账号（避免旧网页密码继续可用），
+    等用户在 设置→访问密码→SMB 共享 里设置独立密码。"""
+    try:
+        if not os.path.exists(SMB_AUTH_FILE):
+            _smb_disable_user()
+        _smb_write_user_map()
+    except Exception:
+        pass
 
 
 def _smb_disable_user():
@@ -269,13 +318,10 @@ def _smb_disable_user():
 
 
 def _smb_write_user_map():
-    """Samba 登录名 = 网页访问用户名（映射到 unix 用户 mymusic）"""
+    """SMB 登录名固定为 mymusic（独立凭据，不再跟随网页用户名）→ 清掉旧的用户名映射。"""
     try:
-        u = auth_username()
         with open('/etc/samba/user.map', 'w', encoding='utf-8') as f:
-            f.write('# Samba username map: unix名 = 登录名（网页访问账号）\n')
-            if u and u.lower() != 'mymusic':
-                f.write('mymusic = ' + u + '\n')
+            f.write('# MyMusic: SMB 登录名固定为 mymusic（独立凭据，不与网页账号绑定）\n')
         return True
     except Exception:
         return False
@@ -283,8 +329,8 @@ def _smb_write_user_map():
 
 def auth_set_password(pw, username=None):
     pw = str(pw or '')
-    if len(pw) < 4:
-        raise MPDError('密码至少 4 位')
+    if len(pw) < 8:
+        raise MPDError('密码至少 8 位')
     salt = secrets.token_hex(16)
     uname = (str(username).strip() if username is not None else '') or 'admin'
     with open(AUTH_FILE, 'w', encoding='utf-8') as f:
@@ -295,15 +341,6 @@ def auth_set_password(pw, username=None):
         pass
     AUTH_TOKENS.clear()
     _auth_tokens_save()
-    try:
-        _smb_sync_password(pw)
-    except Exception:
-        pass
-    try:
-        _smb_write_user_map()
-        subprocess.run(['systemctl', 'try-restart', 'smbd'], capture_output=True, timeout=20)
-    except Exception:
-        pass
     return auth_new_token()
 
 
@@ -314,10 +351,7 @@ def auth_clear_password():
         pass
     AUTH_TOKENS.clear()
     _auth_tokens_save()
-    try:
-        _smb_disable_user()
-    except Exception:
-        pass
+
 
 
 def auth_new_token():
@@ -336,6 +370,37 @@ def auth_check(pw, username=None):
         return bool(salt) and hmac.compare_digest(_auth_hash(str(pw or ''), salt), a.get('hash', ''))
     except Exception:
         return False
+
+
+# --- 登录失败限速（按 IP，内存）：5 分钟内失败 5 次 → 锁 120 秒 ---
+_LOGIN_FAILS = {}
+_LOGIN_FAIL_WINDOW = 300
+_LOGIN_FAIL_MAX = 5
+_LOGIN_BLOCK_SECS = 120
+
+
+def _login_block_left(ip):
+    now = time.time()
+    arr = [t for t in (_LOGIN_FAILS.get(ip) or []) if now - t < _LOGIN_FAIL_WINDOW]
+    if len(arr) >= _LOGIN_FAIL_MAX:
+        left = _LOGIN_BLOCK_SECS - (now - arr[-1])
+        if left > 0:
+            _LOGIN_FAILS[ip] = arr
+            return int(left) + 1
+        _LOGIN_FAILS[ip] = []
+    else:
+        _LOGIN_FAILS[ip] = arr
+    return 0
+
+
+def _login_fail_note(ip):
+    arr = _LOGIN_FAILS.get(ip) or []
+    arr.append(time.time())
+    _LOGIN_FAILS[ip] = arr[-20:]
+
+
+def _login_fail_clear(ip):
+    _LOGIN_FAILS.pop(ip, None)
 
 
 AUTH_COOKIE = 'vlcn_auth=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000'
@@ -3593,6 +3658,13 @@ def _pq_play(kind, idx):
             mpd('repeat', '1'); mpd('single', '0'); mpd('random', '0')
         except Exception:
             pass
+    try:
+        if kind == 'radio':
+            _radio_link_start(uri, e.get('Title') or uri)
+        else:
+            _radio_link_reset()
+    except Exception:
+        pass
     return {'ok': True, 'type': kind, 'pos': idx}
 
 
@@ -4101,6 +4173,120 @@ def _radio_health_worker():
         time.sleep(600)
 
 
+# --- 电台断流重连状态机 ---
+_RADIO_LINK = {'state': 'idle', 'uri': '', 'title': '', 'attempt': 0,
+               'next_ts': 0.0, 'error': '', 'since': 0.0}
+_RADIO_LINK_LOCK = threading.Lock()
+_RADIO_RETRY_DELAYS = [2, 4, 8, 15, 30]
+
+
+def _radio_link_set(**kw):
+    with _RADIO_LINK_LOCK:
+        _RADIO_LINK.update(kw)
+
+
+def get_radio_link():
+    with _RADIO_LINK_LOCK:
+        d = dict(_RADIO_LINK)
+    if d.get('state') == 'retrying' and d.get('next_ts'):
+        d['retry_in'] = max(0, int(round(d['next_ts'] - time.time())))
+    else:
+        d['retry_in'] = 0
+    return d
+
+
+def _radio_link_reset():
+    with _RADIO_LINK_LOCK:
+        _RADIO_LINK.update(state='idle', uri='', title='', attempt=0,
+                           next_ts=0.0, error='', since=0.0)
+
+
+def _radio_link_start(uri, title=None):
+    """用户点了某个电台：记录想播的 uri（已有同一 uri 的重试状态则不动）。"""
+    if not uri:
+        return
+    with _RADIO_LINK_LOCK:
+        if _RADIO_LINK.get('uri') == uri and _RADIO_LINK.get('state') in ('playing', 'retrying'):
+            return
+        _RADIO_LINK.update(state='playing', uri=uri, title=title or uri, attempt=0,
+                           next_ts=0.0, error='', since=time.time())
+
+
+def _radio_link_tick():
+    st = kv(mpd('status'))
+    cur = kv(mpd('currentsong'))
+    cur_uri = str(cur.get('file') or '')
+    err = str(st.get('error') or '').strip()
+    state = str(st.get('state') or 'stop')
+    now = time.time()
+    with _RADIO_LINK_LOCK:
+        d = dict(_RADIO_LINK)
+    if not d.get('uri'):
+        if cur_uri.lower().startswith(('http://', 'https://')) and state == 'play' and not err:
+            _radio_link_start(cur_uri, str(cur.get('Title') or cur.get('Name') or cur_uri))
+        return
+    want = d['uri']
+    if state == 'play' and cur_uri == want and not err:
+        if d['state'] != 'playing':
+            _radio_link_set(state='playing', attempt=0, next_ts=0.0, error='')
+        return
+    if state in ('stop', 'pause') and not err and cur_uri == want:
+        # 用户主动暂停 / 停止（或因正常停止）：不自动重连
+        if d['state'] != 'idle':
+            _radio_link_set(state='idle', attempt=0, next_ts=0.0)
+        return
+    # 有 error，或 MPD 已经自动跳到别的电台 → 进入/继续重连
+    if d['state'] != 'retrying':
+        _radio_link_set(state='retrying', attempt=0,
+                        next_ts=now + _RADIO_RETRY_DELAYS[0],
+                        error=err or '播放中断（MPD 已自动跳到其它电台）')
+        return
+    if now < d.get('next_ts', 0):
+        return
+    attempt = int(d.get('attempt') or 0) + 1
+    try:
+        mpd('clearerror')
+        _pq_radio_play(want, d.get('title') or want)
+    except Exception:
+        pass
+    delay = _RADIO_RETRY_DELAYS[min(attempt - 1, len(_RADIO_RETRY_DELAYS) - 1)]
+    _radio_link_set(state='retrying', attempt=attempt,
+                    next_ts=time.time() + delay, error=err or d.get('error') or '')
+
+
+def radio_link_retry_now():
+    """手动立即重连当前电台。"""
+    with _RADIO_LINK_LOCK:
+        d = dict(_RADIO_LINK)
+    uri = d.get('uri') or ''
+    if not uri:
+        try:
+            cur = kv(mpd('currentsong'))
+            uri = str(cur.get('file') or '')
+        except Exception:
+            uri = ''
+    if not uri.lower().startswith(('http://', 'https://')):
+        raise MPDError('当前没有可重连的电台')
+    try:
+        mpd('clearerror')
+    except Exception:
+        pass
+    _pq_radio_play(uri, d.get('title') or uri)
+    _radio_link_set(state='retrying', uri=uri, attempt=int(d.get('attempt') or 0),
+                    next_ts=time.time() + 2, error=d.get('error') or '')
+    return {'ok': True, 'uri': uri}
+
+
+def _radio_link_worker():
+    time.sleep(3)
+    while True:
+        try:
+            _radio_link_tick()
+        except Exception:
+            pass
+        time.sleep(2)
+
+
 def load_radios():
     try:
         with open(FAV, encoding='utf-8') as f:
@@ -4184,6 +4370,15 @@ class Handler(BaseHTTPRequestHandler):
                 return v
         return ''
 
+    def _auth_cookie(self, t):
+        c = AUTH_COOKIE % t
+        try:
+            if str(self.headers.get('X-Forwarded-Proto', '')).lower() == 'https':
+                c += '; Secure'
+        except Exception:
+            pass
+        return c
+
     def _is_authed(self):
         try:
             ip = (self.client_address or ('',))[0]
@@ -4255,6 +4450,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/auth/status':
                 self._send(200, {'enabled': auth_enabled(), 'logged_in': self._is_authed(), 'username': auth_username(), 'web_auth': web_auth_on(), 'has_password': bool(_auth_load().get('hash'))})
                 return
+            if path == '/api/smb/auth':
+                self._send(200, {'set': smb_password_set(), 'username': SMB_USER})
+                return
             if path.startswith('/api/') and path != '/api/auth/status' and not self._is_authed():
                 self._send(401, {'error': 'unauthorized'})
                 return
@@ -4264,7 +4462,7 @@ class Handler(BaseHTTPRequestHandler):
                 if st.get('state') == 'stop':
                     cur = {}      # 停止后 MPD 仍会回上次的 currentsong（残留）→ 清掉
                 vol = get_volume()
-                self._send(200, {'status': st, 'song': cur, 'volume': vol, 'fx': get_fx(), 'fx_label': FX_LABEL[get_fx()]})
+                self._send(200, {'status': st, 'song': cur, 'volume': vol, 'fx': get_fx(), 'fx_label': FX_LABEL[get_fx()], 'radio_link': get_radio_link()})
                 return
             if path == '/api/fx':
                 self._send(200, {'fx': get_fx(), 'label': FX_LABEL[get_fx()], 'order': FX_ORDER})
@@ -4467,16 +4665,23 @@ class Handler(BaseHTTPRequestHandler):
                 if not auth_enabled():
                     self._send(200, {'ok': True})
                     return
+                ip = (self.client_address or ('', ''))[0]
+                left = _login_block_left(ip)
+                if left > 0:
+                    self._send(429, {'error': '登录尝试过于频繁，请 %d 秒后再试' % left})
+                    return
                 if not auth_check(b.get('password'), b.get('username')):
+                    _login_fail_note(ip)
                     time.sleep(0.3)
                     self._send(403, {'error': '密码错误'})
                     return
+                _login_fail_clear(ip)
                 t = auth_new_token()
-                self._send(200, {'ok': True}, headers={'Set-Cookie': AUTH_COOKIE % t})
+                self._send(200, {'ok': True}, headers={'Set-Cookie': self._auth_cookie(t)})
                 return
             if path == '/api/auth/set':
                 t = auth_set_password(b.get('password'), b.get('username'))
-                self._send(200, {'ok': True, 'enabled': True}, headers={'Set-Cookie': AUTH_COOKIE % t})
+                self._send(200, {'ok': True, 'enabled': True}, headers={'Set-Cookie': self._auth_cookie(t)})
                 return
             if path == '/api/auth/profile':
                 uname = str(b.get('username') or '').strip()
@@ -4489,7 +4694,7 @@ class Handler(BaseHTTPRequestHandler):
                 if pw:
                     t2 = auth_set_password(pw, uname)
                     self._send(200, {'ok': True, 'username': uname, 'password_changed': True},
-                               headers={'Set-Cookie': AUTH_COOKIE % t2})
+                               headers={'Set-Cookie': self._auth_cookie(t2)})
                 else:
                     a['username'] = uname
                     with open(AUTH_FILE, 'w', encoding='utf-8') as f:
@@ -4506,6 +4711,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, {'ok': True, 'username': uname, 'password_changed': False})
                 return
             if path == '/api/auth/toggle':
+                if bool(b.get('enable', True)) and not _auth_load().get('hash'):
+                    raise MPDError('请先设置登录密码')
                 c = load_cfg(); c['web_auth'] = bool(b.get('enable', True)); save_cfg(c)
                 self._send(200, {'ok': True, 'web_auth': web_auth_on(), 'enabled': auth_enabled()})
                 return
@@ -4518,16 +4725,25 @@ class Handler(BaseHTTPRequestHandler):
                 _auth_tokens_save()
                 self._send(200, {'ok': True})
                 return
+            if path == '/api/smb/auth/set':
+                smb_set_password(b.get('password'))
+                self._send(200, {'ok': True, 'set': True, 'username': SMB_USER})
+                return
+            if path == '/api/smb/auth/clear':
+                smb_clear_password()
+                self._send(200, {'ok': True, 'set': False, 'username': SMB_USER})
+                return
             if path == '/api/action':
                 a = b.get('action')
+                _rl_stop = False
                 if a == 'play':
                     mpd('play')
                 elif a == 'pause':
-                    mpd('pause', '1')
+                    mpd('pause', '1'); _rl_stop = True
                 elif a == 'toggle':
                     st = kv(mpd('status'))
                     if st.get('state') == 'play':
-                        mpd('pause', '1')
+                        mpd('pause', '1'); _rl_stop = True
                     else:
                         mpd('play')
                 elif a == 'next':
@@ -4535,7 +4751,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif a == 'prev':
                     mpd('previous')
                 elif a == 'stop':
-                    mpd('stop')
+                    mpd('stop'); _rl_stop = True
                 elif a == 'mute':
                     toggle_mute()
                 elif a == 'shuffle':
@@ -4555,6 +4771,12 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 else:
                     raise MPDError('不支持的操作')
+                if _rl_stop:
+                    try:
+                        _radio_link_reset()
+                        mpd('clearerror')
+                    except Exception:
+                        pass
                 self._send(200, {'ok': True})
                 return
             if path == '/api/seek':
@@ -4751,6 +4973,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/radio/play_id':
                 uri = shoutcast_stream(b.get('id'))
                 self._send(200, _pq_radio_play(uri, b.get('name')))
+                return
+            if path == '/api/radio/retry':
+                self._send(200, radio_link_retry_now())
                 return
             if path == '/api/queue/add':
                 self._send(200, _pq_add_local((b.get('uri') or '').strip()))
@@ -5049,6 +5274,10 @@ def main():
     except Exception:
         pass
     try:
+        _smb_auth_migrate()
+    except Exception:
+        pass
+    try:
         _playlists_strip_radio()
     except Exception:
         pass
@@ -5057,6 +5286,7 @@ def main():
         threading.Thread(target=_hotspot_watchdog, daemon=True).start()
         threading.Thread(target=_wifi_startup_recover, daemon=True).start()
         threading.Thread(target=_radio_health_worker, daemon=True).start()
+        threading.Thread(target=_radio_link_worker, daemon=True).start()
         threading.Thread(target=_network_change_worker, daemon=True).start()
         threading.Thread(target=_nas_watchdog, daemon=True).start()
     except Exception:

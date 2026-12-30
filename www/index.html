@@ -709,6 +709,8 @@
   @keyframes sgspin{to{transform:rotate(360deg)}}
   .connbanner{position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-160%);z-index:9998;padding:8px 16px;border-radius:99px;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.4);color:#fde68a;font-size:12.5px;transition:transform .25s;pointer-events:none;max-width:92vw;text-align:center}
   .connbanner.show{transform:translateX(-50%) translateY(0)}
+.connbanner.rbanner{pointer-events:auto}
+.connbanner.rbanner .btn-sm{padding:2px 10px;font-size:12px;margin-left:8px}
 
   /* 首次设置向导 */
   .setup-card{width:min(460px,100%);gap:12px;max-height:calc(100dvh - 24px);overflow:auto}
@@ -1424,6 +1426,17 @@
         </div>
 
         <div class="card marginb">
+          <h3>SMB 共享凭据</h3>
+          <div class="row">
+            <div class="row-txt"><span class="row-label">SMB 共享密码</span><span class="row-desc" id="smbState">—</span></div>
+            <div class="row-ctrl">
+              <button class="btn-sm" id="smbPassEditBtn">设置密码</button>
+              <button class="btn-sm" id="smbPassClearBtn">清除</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card marginb">
           <h3>电源</h3>
           <div class="row">
             <div class="row-txt"><span class="row-label">重启设备</span><span class="row-desc">也可从侧栏底部快速操作</span></div>
@@ -1771,6 +1784,7 @@
 </div>
 
 <div class="connbanner" id="connBanner" role="status">与设备的连接中断，正在重试…（如刚更换网络 / IP，请用新地址打开）</div>
+<div class="connbanner rbanner" id="radioBanner" role="status"><span id="radioBannerMsg"></span><button class="btn-sm" id="radioRetryBtn">立即重试</button></div>
 <div class="toast" id="toast"></div>
 
 <audio id="webAudio" preload="none"></audio>
@@ -1827,7 +1841,7 @@
     </div>
     <div class="setup-sec">
       <label class="setup-lab" for="setupPass">访问密码</label>
-      <input class="fld" id="setupPass" type="password" autocomplete="new-password" placeholder="至少 4 位">
+      <input class="fld" id="setupPass" type="password" autocomplete="new-password" placeholder="至少 8 位">
       <div class="setup-hint">设置后，打开网页端 / 主机界面需要先登录（用户名 + 密码）。</div>
     </div>
     <div class="setup-sec">
@@ -1879,7 +1893,7 @@
 <div class="modal" id="authUserModal" role="dialog" aria-modal="true" aria-labelledby="authUserTitle">
   <div class="modal-card" style="width:min(420px,100%)">
     <h3 id="authUserTitle">修改用户名</h3>
-    <p class="setup-intro">网页访问用户名（同时同步到 SMB 共享登录名）。</p>
+    <p class="setup-intro">网页访问用户名（仅用于网页端登录）。</p>
     <div class="setup-sec">
       <label class="setup-lab" for="authUserInput">用户名</label>
       <input class="fld" id="authUserInput" maxlength="32" autocomplete="username">
@@ -1894,14 +1908,29 @@
 <div class="modal" id="authPassModal" role="dialog" aria-modal="true" aria-labelledby="authPassTitle">
   <div class="modal-card" style="width:min(420px,100%)">
     <h3 id="authPassTitle">修改登录密码</h3>
-    <p class="setup-intro">网页访问密码（同时同步到 SMB 共享密码）。</p>
+    <p class="setup-intro">网页访问密码（仅用于网页登录，不会改动 SMB 共享密码）。</p>
     <div class="setup-sec">
       <label class="setup-lab" for="authPassInput">新密码</label>
-      <input class="fld" id="authPassInput" type="password" placeholder="至少 4 位" autocomplete="new-password">
+      <input class="fld" id="authPassInput" type="password" placeholder="至少 8 位" autocomplete="new-password">
     </div>
     <div class="modal-actions">
       <button class="btn-sm" id="authPassCancel">取消</button>
       <button class="btn-sm" id="authPassOk">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="smbPassModal" role="dialog" aria-modal="true" aria-labelledby="smbPassTitle">
+  <div class="modal-card" style="width:min(420px,100%)">
+    <h3 id="smbPassTitle">设置 SMB 共享密码</h3>
+    <p class="setup-intro">SMB 登录用户名固定为 <span class="mono">mymusic</span>，密码独立设置（至少 8 位），与网页登录密码无关。</p>
+    <div class="setup-sec">
+      <label class="setup-lab" for="smbPassInput">SMB 密码</label>
+      <input class="fld" id="smbPassInput" type="password" placeholder="至少 8 位" autocomplete="new-password">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sm" id="smbPassCancel">取消</button>
+      <button class="btn-sm" id="smbPassOk">保存</button>
     </div>
   </div>
 </div>
@@ -2176,6 +2205,7 @@ async function refreshOnce(){
   try{
     const s=await api('/api/state');
     S=s; S._ts=Date.now();
+    applyRadioLink(s.radio_link);
     renderNow();
     syncWebAudio();
     if(immersive) updateFxRun();
@@ -2188,6 +2218,25 @@ async function refreshOnce(){
     if(_connFail>=3 && !sysGateBusy && !_connWarned){ _connWarned=true; $('connBanner').classList.add('show'); }
   }
 }
+let _radioLinkShown='';
+function applyRadioLink(rl){
+  const b=$('radioBanner'); if(!b) return;
+  if(!rl || rl.state!=='retrying'){
+    if(b.classList.contains('show')) b.classList.remove('show');
+    _radioLinkShown='';
+    return;
+  }
+  const n=Number(rl.attempt||0), wait=Math.max(0,Math.round(Number(rl.retry_in)||0));
+  $('radioBannerMsg').textContent='电台连接中断，正在自动重连'+(n?('（已重试 '+n+' 次）'):'')+(wait?(' · '+wait+' 秒后重试'):'');
+  b.classList.add('show');
+  if(_radioLinkShown!=='retrying'){ toast('电台断流，正在自动重连…'); }
+  _radioLinkShown='retrying';
+}
+$('radioRetryBtn') && ($('radioRetryBtn').onclick=async()=>{
+  try{ await post('/api/radio/retry',{}); toast('正在重试电台…'); }
+  catch(e){ toast(e.message); }
+});
+
 async function refresh(){
   await refreshOnce();
   setTimeout(refresh, 1500);
@@ -4232,9 +4281,35 @@ async function loadAuthState(){
     if($('authSwitch')){ $('authSwitch').classList.toggle('on', on); $('authSwitch').setAttribute('aria-pressed', on?'true':'false'); }
     if($('authSwitchDesc')) $('authSwitchDesc').textContent = on ? '已开启：网页端需用户名/密码登录（本机 kiosk 免鉴权）' : '已关闭：局域网内可直接访问网页';
   }catch(e){}
+  loadSmbState();
 }
+
+/* ============ SMB 共享凭据（与网页登录独立） ============ */
+let smbInfo={};
+async function loadSmbState(){
+  try{ const st=await api('/api/smb/auth'); smbInfo=st;
+    if($('smbState')) $('smbState').textContent = st.set ? ('已启用 · 用户名 mymusic（独立密码）') : '未设置 · SMB 共享不可用（独立密码，不与网页登录共用）';
+    if($('smbPassEditBtn')) $('smbPassEditBtn').textContent = st.set ? '改密码' : '设置密码';
+    if($('smbPassClearBtn')) $('smbPassClearBtn').style.display = st.set ? '' : 'none';
+  }catch(e){}
+}
+$('smbPassEditBtn') && ($('smbPassEditBtn').onclick=()=>{ $('smbPassInput').value=''; $('smbPassModal').classList.add('show'); setTimeout(()=>$('smbPassInput').focus(),30); });
+$('smbPassCancel') && ($('smbPassCancel').onclick=()=>$('smbPassModal').classList.remove('show'));
+$('smbPassOk') && ($('smbPassOk').onclick=async()=>{
+  const pw=$('smbPassInput').value;
+  if(pw.length<8){ toast('SMB 密码至少 8 位'); $('smbPassInput').focus(); return; }
+  try{ await post('/api/smb/auth/set',{password:pw}); $('smbPassModal').classList.remove('show'); toast('SMB 共享密码已设置'); loadSmbState(); }
+  catch(e){ toast('设置失败：'+e.message); }
+});
+$('smbPassInput') && $('smbPassInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); $('smbPassOk').click(); } });
+$('smbPassClearBtn') && ($('smbPassClearBtn').onclick=async()=>{
+  if(!await uiConfirm('清除 SMB 共享密码？SMB 共享将不可用（网页登录不受影响）。')) return;
+  try{ await post('/api/smb/auth/clear',{}); toast('SMB 共享密码已清除'); loadSmbState(); }
+  catch(e){ toast('失败：'+e.message); }
+});
 $('authSwitch') && ($('authSwitch').onclick=async()=>{
   const on = !$('authSwitch').classList.contains('on');
+  if(!on && !await uiConfirm('关闭网页访问鉴权后，同一局域网内任何人都能直接打开控制台（包括改设置、关机）。确定要关闭？')) return;
   try{ await post('/api/auth/toggle',{enable:on}); toast(on?'网页访问鉴权已开启':'网页访问鉴权已关闭'); loadAuthState(); }
   catch(e){ toast('操作失败：'+e.message); }
 });
@@ -4261,7 +4336,7 @@ $('authPassEditBtn') && ($('authPassEditBtn').onclick=()=>{
 $('authPassCancel') && ($('authPassCancel').onclick=()=>$('authPassModal').classList.remove('show'));
 $('authPassOk') && ($('authPassOk').onclick=async()=>{
   const pw=$('authPassInput').value;
-  if(pw.length<4){ toast('密码至少 4 位'); $('authPassInput').focus(); return; }
+  if(pw.length<8){ toast('密码至少 8 位'); $('authPassInput').focus(); return; }
   try{ await post('/api/auth/profile',{username:authInfo.username||'', password:pw});
     $('authPassModal').classList.remove('show');
     toast('密码已修改'); await loadAuthState(); }
@@ -4339,7 +4414,7 @@ $('setupFinish').onclick=async()=>{
   const su=$('setupUser').value.trim();
   if(!su){ toast('请填写用户名'); $('setupUser').focus(); return; }
   const sp=$('setupPass').value;
-  if(sp.length<4){ toast('请设置访问密码（至少 4 位）'); $('setupPass').focus(); return; }
+  if(sp.length<8){ toast('请设置访问密码（至少 8 位）'); $('setupPass').focus(); return; }
   try{
     if(h && h!==setupInfo.sys.hostname) await post('/api/system/identity',{hostname:h});
     if(tz && tz!==setupInfo.sys.timezone) await post('/api/system/identity',{timezone:tz});

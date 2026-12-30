@@ -27,6 +27,17 @@ MyMusic 是一套面向 **x86 小主机** 的中文数播（数字音频播放�
 
 已经在 Dell Wyse 3040（Intel Atom x5-Z8350 / 2 GB / 16 GB eMMC）上实机验证。
 
+## 与其它方案对比
+
+| 方案 | 硬件 | 中文 | 本地曲库 | AirPlay / UPnP / 蓝牙 / SMB | 开源可改 |
+|---|---|---|---|---|---|
+| **MyMusic（本项目）** | 复用闲置 x86 小主机 / 瘦客户机 | ✅ 全中文（安装器 / 控制台 / 文档） | ✅ | ✅（视可选组件） | ✅ GPL-3.0 |
+| 成品数播 | 专用整机 | 视产品 | ✅ | 视产品 | ❌ |
+| NAS 音乐套件 | 已有 NAS | 视套件 | ✅ | 视套件 | 部分 |
+| 树莓派 + 开源数播系统 | 另购树莓派及存储 | 多为英文 / 社区汉化 | ✅ | 视安装 | ✅ |
+
+> ⚠️ 主观对比，仅供选型参考；请以各产品实际规格为准。
+
 ## 功能
 
 - **黑胶唱片机式播放界面**、沉浸模式、封面动画、频谱律动
@@ -53,6 +64,17 @@ MyMusic 是一套面向 **x86 小主机** 的中文数播（数字音频播放�
 | 已验证设备 | Dell Wyse 3040（Intel Atom x5-Z8350 · 2 GB · 16 GB eMMC） |
 
 详细要求与排查见 [INSTALL.md](INSTALL.md)。
+
+## 硬件兼容性（实测）
+
+| 设备 | 验证程度 | 备注 |
+|---|---|---|
+| Dell Wyse 3040（Atom x5-Z8350 · 2 GB · 16 GB eMMC） | ✅ 长期实机 | 声卡 cht-bsw-rt5672；日常使用验证 |
+| Hyper-V 虚拟机（Gen2 UEFI） | ✅ 安装流程 | 安装器 / 启动流程验证（无真实声卡） |
+| 其它 x86_64 小主机 / 瘦客户机 / 迷你主机 | ⚠️ 未逐一验证 | 欢迎反馈（附 `aplay -l`、`lspci`） |
+| ARM / 树莓派等 | ❌ 不支持 | 镜像为 x86_64 |
+
+> 没声卡也能装（只是没声音）；音频设备强相关，有板载 / USB DAC 的请反馈。
 
 ## 快速开始
 
@@ -110,6 +132,29 @@ server.py  (Python 3 标准库, ThreadingHTTPServer)
 
 所有数据都存在本机的 JSON 文件里（`/var/lib/mymusic/`、`/etc/mymusic/`），不需要数据库。
 
+## 音频链路说明（本机声卡输出）
+
+```
+MPD (alsa output "mymusic")
+  └─ pcm.mymusic → softvolume (plug) → mymusicSoftVol (softvol: SoftMaster, -50..0 dB)
+       └─ postVolume (empty)  ← 其 slave 指向当前音效
+            ├─ mymusicOutput   (plug) → mymusicHw (hw:card,device)   # 原声
+            ├─ mymusicWide     (route, M/S 1.45 / -0.45) → mymusicOutput
+            ├─ mymusicEqBass   (plug → equal / CAPS Eq10) → mymusicOutput
+            ├─ mymusicEqVocal  （同上）
+            └─ mymusicEqBright （同上）
+```
+
+- 音效切换：`POST /api/fx` 修改 `postVolume` 的 slave（并重新启用 ALSA 输出）
+- EQ 预设：`/etc/mymusic/eq_bass.bin` / `eq_vocal.bin` / `eq_bright.bin`（840 B；控件 0–100 → −48…+24 dB）
+- **不是 bit-perfect**：默认链路固定经过 `plug` + `softvol`（PCM 格式 / 采样率由 ALSA 协商）；
+  音效会再经过 Eq10。UI 的 `audio` 字段显示 MPD 当前输出格式（如 `44100:24:2`）。
+- **网页输出**：MPD `httpd` 输出（`:8890`，LAME MP3 192 kbps，48000:16:2 转码）→ 浏览器 `<audio>`；有损转码，不是无损。
+- **蓝牙输出**：bluealsa（`womBluetooth`）→ 蓝牙音箱（SBC/AAC 等取决于设备）。
+- 多房间（fifo）只是预留、默认关闭，不属于当前功能。
+
+> 本项目**没有宣称 bit-perfect 输出**；需要独占 / 直通的用户请等后续版本。
+
 ## 文档与许可
 
 - [INSTALL.md](INSTALL.md) — 安装与环境
@@ -120,6 +165,33 @@ server.py  (Python 3 标准库, ThreadingHTTPServer)
 
 本项目以 **GNU General Public License v3.0 or later** 发布，见 [LICENSE](LICENSE)。  
 第三方组件（MPD、BlueALSA、shairport-sync、upmpdcli、Samba 等）各自遵循其原许可证，详见 `licenses/`。
+
+## 非目标（Non-goals）
+
+- 多房间同步（初期不做；代码里有 `multiroom` fifo 预留，默认关闭）
+- 商业流媒体原生集成（Spotify / Tidal 等涉及授权）
+- 全自动刮削（依赖外部 API，不稳定、易失效）
+
+## 已知限制 & 免责声明
+
+- **测试版**（v0.9.1）：请先备份数据；功能与接口仍可能变化。
+- 仅支持 **Debian 12 x86_64（systemd）**；ARM 不支持。
+- 根文件系统目前为**可读写**（尚未做只读根 + 配置分区分离）；误操作 / 断电可能损坏系统，请自行备份。
+- 不提供 **bit-perfect** 认证；默认链路经过 softvol / plug。
+- 网页控制台为 **HTTP 明文**（`:8088`）：首次向导强制设置用户名 + ≥ 8 位密码；**不要直接暴露公网**，外网请用 HTTPS 反代。
+- **SMB 共享**：登录用户名固定为 `mymusic`，需在「设置 → 访问密码 → SMB 共享凭据」**单独设置独立密码**（≥ 8 位）；
+  不设置则 SMB 不可用；**不再与网页登录密码同步**。
+- 登录失败限速：5 分钟内失败 5 次 → 锁定 120 秒（按 IP）；会话 Cookie 30 天过期。
+- 只有 Dell Wyse 3040 长期实机验证；其它硬件欢迎反馈。
+
+## 后续计划（Roadmap，按 issue 热度）
+
+- 休眠唤醒音频恢复
+- 中文标签编码 / 刮削兜底
+- 日志 Web 查看器
+- 配置版本迁移
+- 蓝牙可选组件
+- AirPlay 延迟可调
 
 ## 反馈
 
