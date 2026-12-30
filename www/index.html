@@ -981,6 +981,8 @@
   html.host *{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   html.host .frame{max-width:none;max-height:none;height:100vh;height:100dvh;margin:0;border-radius:0;border:none;background-image:none;background-color:rgba(var(--fg-rgb),.035);box-shadow:none}
   html.host .set-tab[data-set="disp"]{display:none}
+html.docker [data-nav="mounts"],html.docker #outGroup,html.docker #pFx,html.docker .power-btn{display:none!important}
+html.docker .set-tab[data-set="sys"],html.docker .set-tab[data-set="storage"],html.docker .set-tab[data-set="play"],html.docker .set-tab[data-set="net"],html.docker .set-tab[data-set="bt"],html.docker .set-tab[data-set="svc"]{display:none!important}
   html.host .page{max-width:none}
   html.host body:not(.immersive) .main{padding:22px 34px 20px}
   html.host :focus{outline:2px solid var(--accent);outline-offset:2px}
@@ -3109,9 +3111,30 @@ $('nasAdd').onclick=async()=>{
 };
 
 /* ============ settings / system ============ */
+let _dockerUIApplied=false;
+function applyDockerUI(s){
+  if(!s || !s.docker) return;
+  document.documentElement.classList.add('docker');
+  if(_dockerUIApplied) return;
+  _dockerUIApplied=true;
+  $$('.set-tab').forEach(t=>{ if(['sys','storage','play','net','bt','svc'].includes(t.dataset.set)) t.style.display='none'; });
+  const cur=document.querySelector('.set-tab.on');
+  if(cur && cur.style.display==='none'){
+    const tab=document.querySelector('.set-tab[data-set="disp"]'); if(tab) tab.click();
+  }
+  $$('.power-btn').forEach(e=>e.style.display='none');
+  const og=$('outGroup'); if(og) og.style.display='none';
+  const pfx=$('pFx'); if(pfx) pfx.style.display='none';
+  if(!document.getElementById('dockerBadge')){
+    const b=document.createElement('div'); b.id='dockerBadge';
+    b.style.cssText='position:fixed;right:10px;bottom:8px;z-index:900;font-size:11px;opacity:.45;pointer-events:none';
+    b.textContent='Docker 轻量版'; document.body.appendChild(b);
+  }
+}
 async function refreshSystem(){
   try{ sysInfo=await api('/api/system'); }catch(e){ return; }
   const s=sysInfo;
+  try{ if(s.docker) applyDockerUI(s); }catch(e){}
   $('sysVersion').textContent='v'+s.version;
   $('sysIp').textContent=s.ip||'—';
   if($('sysSshCmd')) $('sysSshCmd').textContent='ssh '+(s.ssh_user||'mymusic')+'@'+(s.ip||'…');

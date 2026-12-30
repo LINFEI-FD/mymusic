@@ -1,0 +1,12 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+previews
+docs
+website
+README-v2.md
+RELEASE-NOTES.md
+*.md
+Dockerfile
+docker-compose.yml

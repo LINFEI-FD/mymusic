@@ -1,0 +1,16 @@
+services:
+  mymusic:
+    build: .
+    image: mymusic:docker-v0.9.1
+    container_name: mymusic
+    restart: unless-stopped
+    ports:
+      - "8088:8088"   # 网页控制台
+      - "8890:8890"   # 网页播放音频流（MPD httpd）
+    volumes:
+      # 宿主音乐目录 → 容器 /music（只读）
+      - ${MUSIC_PATH:-./music}:/music:ro
+      # 持久化数据（设置、收藏、队列、歌单、MPD 数据库）→ /data
+      - ${DATA_PATH:-./data}:/data
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}

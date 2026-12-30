@@ -12,7 +12,7 @@
   <a href="https://mymusic.bogole.com/guide.html">安装教程</a>
 </p>
 
-当前版本 **v0.9.1**（构建 R66，2026-12-30）· 测试版 · 许可证 **GPL-3.0-or-later**
+当前版本 **v0.9.1**（构建 R67，2026-12-30）· 测试版 · 许可证 **GPL-3.0-or-later**
 
 ---
 
@@ -82,8 +82,8 @@ MyMusic 是一套面向 **x86 小主机** 的中文数播（数字音频播放�
 
 到 <https://mymusic.bogole.com/download.html> 下载当前版本镜像：
 
-- `MyMusic-X86_64-0.9.1.img.zst` — 596,715,219 B
-- SHA-256：`fbd1d694aea82c0b2bb3e07f7460303909c4785299dcaca50f2f37daf13ec0ca`
+- `MyMusic-X86_64-0.9.1.img.zst` — 596,636,206 B
+- SHA-256：`456e331ac7a2a52a8fc40a91d1676cbb36ec0a6724a1136960d5e561594e9b1c`
 - 用 Rufus（DD 模式）写到 U 盘（≥ 8 GB），UEFI 启动 → 中文安装向导 → 装到内部硬盘 / eMMC
 
 ### 方式 B：在 Debian 12 上从源码安装
@@ -154,6 +154,23 @@ MPD (alsa output "mymusic")
 - 多房间（fifo）只是预留、默认关闭，不属于当前功能。
 
 > 本项目**没有宣称 bit-perfect 输出**；需要独占 / 直通的用户请等后续版本。
+
+## Docker 轻量版（Docker Compose）
+
+除了整机镜像，也可以用 Docker 跑**核心服务**：网页控制台 + 本地曲库 + 网络电台 + 网页播放（MP3 192k 流）。
+宿主相关的 WiFi / 蓝牙 / 存储管理 / 远程挂载 / 重启关机 / 音效等包含在整机版、**Docker 版不提供**（UI 自动隐藏）。
+
+```bash
+cp .env.example .env      # 改 MUSIC_PATH / DATA_PATH 为你的宿主路径
+docker compose up -d --build
+# 打开 http://<host>:8088
+```
+
+- 卷：`/music`（宿主音乐目录，ro）、`/data`（设置/收藏/队列/歌单/MPD 数据库）
+- 端口：`8088` 网页控制台、`8890` 网页播放音频流（MPD httpd）
+- 首次打开走首次设置向导（设用户名 + ≥8 位密码）；输出固定为网页播放
+- 需要 Docker 20.10+（Compose v1.29+ 的 `docker-compose` 或 v2 的 `docker compose`）
+- 实现：`MYMUSIC_DOCKER=1` + `Dockerfile` + `docker/entrypoint.sh` + `docker-compose.yml`
 
 ## 文档与许可
 

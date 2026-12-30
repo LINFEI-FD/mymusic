@@ -21,8 +21,9 @@ import urllib.parse
 import urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-HOST = '0.0.0.0'
-PORT = 8088
+DOCKER = os.environ.get('MYMUSIC_DOCKER') == '1'
+HOST = os.environ.get('MYMUSIC_HOST') or '0.0.0.0'
+PORT = int(os.environ.get('MYMUSIC_PORT') or 8088)
 MPD_HOST = '127.0.0.1'
 MPD_PORT = 6600
 WWW = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'www')
@@ -67,7 +68,7 @@ THEME_IDS = ('aurora', 'deep', 'sunset', 'forest', 'night', 'mono', 'custom')
 #   bluetooth: {hci: "hci0"}
 # 为 null 时自动探测并写回。
 # --------------------------------------------------------------------------
-CFG_DIR = '/etc/mymusic'
+CFG_DIR = os.environ.get('MYMUSIC_CFG_DIR') or '/etc/mymusic'
 CFG_FILE = os.path.join(CFG_DIR, 'config.json')
 
 WPA_CLI = '/sbin/wpa_cli' if os.path.exists('/sbin/wpa_cli') else 'wpa_cli'
@@ -1016,6 +1017,9 @@ def _apply_output_switches(web_mode):
 
 
 def get_output():
+    if DOCKER:
+        return {'mode': 'web', 'bt_connected': False, 'bt_name': '', 'bt_mac': '',
+                'web_port': WEB_OUTPUT_PORT}
     try:
         with open(ASOUND, encoding='utf-8') as f:
             tgt = _postvolume_target(f.read())
@@ -1307,6 +1311,8 @@ def set_audio_sel(card, mixer):
 
 
 def audio_capabilities():
+    if DOCKER:
+        return {'cards': [], 'card': None, 'mixer': None}
     cards = []
     for c in list_alsa_cards():
         names = list_mixers(c['index'])
@@ -1597,7 +1603,7 @@ def _set_fstab(lines):
         f.write('\n'.join(lines) + '\n')
 
 
-MUSIC_DIR = '/var/lib/mpd/music'
+MUSIC_DIR = os.environ.get('MYMUSIC_MUSIC_DIR') or '/var/lib/mpd/music'
 
 
 def _music_link(kind, name, target=None):
@@ -1858,6 +1864,9 @@ def _run_out(args, timeout=5):
 
 
 def wifi_info():
+    if DOCKER:
+        return {'ssid': '', 'signal': None, 'quality': None, 'freq': None,
+                'present': False, 'iface': '', 'ip': ''}
     info = {'ssid': '', 'signal': None, 'quality': None, 'freq': None,
             'present': wifi_hardware(), 'iface': '', 'ip': ''}
     iface = wifi_iface()
@@ -2641,7 +2650,75 @@ def _smb_sync_share():
         return False
 
 
+def _docker_system_info():
+    """Docker 轻量版：只返回容器内可用的信息，不探测宿主硬件。"""
+    import platform
+    up = 0.0
+    try:
+        up = float(_read_file('/proc/uptime').split()[0])
+    except Exception:
+        pass
+    st = os.statvfs('/data') if os.path.isdir('/data') else os.statvfs('/')
+    total = st.f_blocks * st.f_frsize
+    free = st.f_bavail * st.f_frsize
+    used = (st.f_blocks - st.f_bfree) * st.f_frsize
+    mem = {}
+    for line in _read_file('/proc/meminfo').splitlines():
+        if ':' in line:
+            k, v = line.split(':', 1)
+            try:
+                mem[k] = int(v.strip().split()[0])
+            except Exception:
+                pass
+    mtotal = mem.get('MemTotal', 0)
+    mavail = mem.get('MemAvailable', mem.get('MemFree', 0))
+    ip = ''
+    try:
+        out = _run_out(['hostname', '-I']).strip()
+        if out:
+            ip = out.split()[0]
+    except Exception:
+        pass
+    if not ip:
+        try:
+            ip = socket.gethostbyname(socket.gethostname())
+        except Exception:
+            pass
+    try:
+        timezone = _get_timezone()
+    except Exception:
+        timezone = ''
+    return {
+        'version': APP_VERSION,
+        'docker': True,
+        'hostname': os.environ.get('MYMUSIC_HOSTNAME') or socket.gethostname(),
+        'ip': ip,
+        'uptime': int(up),
+        'disk_total': total, 'disk_free': free,
+        'disk_total_gb': round(total / 1073741824.0, 1),
+        'disk_free_gb': round(free / 1073741824.0, 1),
+        'disk_free_pct': round(free / total * 100) if total else 0,
+        'disk_used_gb': round(used / 1073741824.0, 1),
+        'music_used_gb': 0.0,
+        'unallocated_gb': 0.0, 'creatable_gb': 0.0,
+        'storage': {'exists': False, 'spaces': []},
+        'mem_total_kb': mtotal, 'mem_avail_kb': mavail,
+        'mem_used_pct': round((1 - mavail / mtotal) * 100) if mtotal else 0,
+        'kernel': platform.release(),
+        'cores': os.cpu_count() or 1,
+        'cpu': 'Docker',
+        'cpu_used_pct': None,
+        'temp': None,
+        'wifi': {'present': False, 'ssid': '', 'signal': None, 'quality': None, 'freq': None, 'iface': '', 'ip': ''},
+        'wired': [],
+        'ssh_user': '',
+        'timezone': timezone,
+    }
+
+
 def get_system():
+    if DOCKER:
+        return _docker_system_info()
     import platform
     up = 0.0
     try:
@@ -2715,6 +2792,7 @@ def get_system():
         'wired': wired_interfaces(),
         'ssh_user': _ssh_user(),
         'timezone': _get_timezone(),
+        'docker': DOCKER,
     }
 
 
@@ -4461,7 +4539,7 @@ class Handler(BaseHTTPRequestHandler):
                 cur = kv(mpd('currentsong'))
                 if st.get('state') == 'stop':
                     cur = {}      # 停止后 MPD 仍会回上次的 currentsong（残留）→ 清掉
-                vol = get_volume()
+                vol = None if DOCKER else get_volume()
                 self._send(200, {'status': st, 'song': cur, 'volume': vol, 'fx': get_fx(), 'fx_label': FX_LABEL[get_fx()], 'radio_link': get_radio_link()})
                 return
             if path == '/api/fx':
@@ -4477,10 +4555,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, disk_info())
                 return
             if path == '/api/storage/candidates':
-                self._send(200, {'candidates': storage_candidates()})
+                self._send(200, {'candidates': [] if DOCKER else storage_candidates()})
                 return
             if path == '/api/storage/list':
-                self._send(200, {'spaces': _storage_list()})
+                self._send(200, {'spaces': [] if DOCKER else _storage_list()})
                 return
             if path == '/api/settings':
                 self._send(200, load_settings())
@@ -4838,6 +4916,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, set_host_output(b.get('card'), b.get('device', 0)))
                 return
             if path == '/api/audio/apply':
+                if DOCKER:
+                    self._send(200, {'ok': True, 'docker': True})
+                    return
                 r = apply_asound_conf(b.get('card'))
                 r['audio'] = audio_capabilities()
                 self._send(200, r)
@@ -4902,6 +4983,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, wifi_forget(b))
                 return
             if path == '/api/system/identity':
+                if DOCKER:
+                    self._send(200, {'ok': True, 'docker': True})
+                    return
                 self._send(200, set_identity(b))
                 return
             if path == '/api/system/reset':
@@ -5269,26 +5353,28 @@ def main():
     ThreadingHTTPServer.allow_reuse_address = True
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     print('mymusic listening on %s:%d' % (HOST, PORT), flush=True)
-    try:
-        _smb_sync_share()
-    except Exception:
-        pass
-    try:
-        _smb_auth_migrate()
-    except Exception:
-        pass
+    if not DOCKER:
+        try:
+            _smb_sync_share()
+        except Exception:
+            pass
+        try:
+            _smb_auth_migrate()
+        except Exception:
+            pass
     try:
         _playlists_strip_radio()
     except Exception:
         pass
     try:
         import threading
-        threading.Thread(target=_hotspot_watchdog, daemon=True).start()
-        threading.Thread(target=_wifi_startup_recover, daemon=True).start()
-        threading.Thread(target=_radio_health_worker, daemon=True).start()
+        if not DOCKER:
+            threading.Thread(target=_hotspot_watchdog, daemon=True).start()
+            threading.Thread(target=_wifi_startup_recover, daemon=True).start()
+            threading.Thread(target=_radio_health_worker, daemon=True).start()
+            threading.Thread(target=_network_change_worker, daemon=True).start()
+            threading.Thread(target=_nas_watchdog, daemon=True).start()
         threading.Thread(target=_radio_link_worker, daemon=True).start()
-        threading.Thread(target=_network_change_worker, daemon=True).start()
-        threading.Thread(target=_nas_watchdog, daemon=True).start()
     except Exception:
         pass
     try:
