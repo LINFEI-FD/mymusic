@@ -115,7 +115,6 @@ mymusic/
 ├─ SOURCE-OFFER.md       GPL 源码提供说明
 ├─ THIRD-PARTY-NOTICES.md + licenses/   第三方组件许可
 ├─ docs/screenshots/     README 用界面截图
-└─ website/              官网静态站源码（同目录可单独部署）
 ```
 
 ## 架构一眼
