@@ -693,7 +693,7 @@ ASOUND_TMPL = '''pcm.!default {
 
 pcm.mymusic {
     type             empty
-    slave.pcm       "softvolume"
+    slave.pcm       "{{MUSIC_IN}}"
 }
 
 # 不强制格式：plug 会自动协商到硬件支持的格式
@@ -733,6 +733,13 @@ pcm.mymusicOutput {
 }
 
 pcm.mymusicHw {
+    type hw
+    card "{{CARD_ID}}"
+    device {{DEVICE}}
+}
+
+# bit-perfect 直通：绕过 softvol / 音效 / plug，直接 hw（需文件格式 = 声卡支持）
+pcm.mymusicDirect {
     type hw
     card "{{CARD_ID}}"
     device {{DEVICE}}
@@ -805,6 +812,27 @@ ctl.eqbright {
 '''
 
 
+def get_bitperfect():
+    a = load_cfg().get('audio') or {}
+    return bool(a.get('bitperfect'))
+
+
+def set_bitperfect(on):
+    c = load_cfg(); c.setdefault('audio', {})['bitperfect'] = bool(on); save_cfg(c)
+    r = apply_asound_conf()
+    r['bitperfect'] = bool(on)
+    return r
+
+
+def get_audio_chain():
+    if DOCKER:
+        return 'Docker：MPD → httpd 网页播放（MP3 192k · 48kHz，有损）'
+    if get_bitperfect():
+        return 'bit-perfect 直通：MPD → hw（绕过 SoftMaster 与音效）'
+    fxl = FX_LABEL.get(get_fx(), '原声') if 'FX_LABEL' in globals() else '原声'
+    return 'SoftMaster 音量 → ' + fxl + ' → plug → hw（非 bit-perfect）'
+
+
 def render_asound(card, target=None, device=0):
     """用配置的声卡渲染 asound.conf（softvol control 的 card + hw 卡 id）。"""
     cards = {c['index']: c for c in list_alsa_cards()}
@@ -815,10 +843,12 @@ def render_asound(card, target=None, device=0):
         target = _postvolume_target(_read_file(ASOUND)) or 'mymusicOutput'
     if target == 'mymusicOutput':
         target = FX_TARGET.get(get_fx(), 'mymusicOutput')
+    music_in = 'mymusicDirect' if get_bitperfect() else 'softvolume'
     return (ASOUND_TMPL.replace('{{CARD}}', str(card))
             .replace('{{CARD_ID}}', c['id'])
             .replace('{{DEVICE}}', str(int(device or 0)))
-            .replace('{{TARGET}}', target))
+            .replace('{{TARGET}}', target)
+            .replace('{{MUSIC_IN}}', music_in))
 
 
 FX_ORDER = ['off', 'bass', 'vocal', 'bright', 'wide']
@@ -1328,6 +1358,7 @@ def audio_capabilities():
         r['host_current'] = h['current']
     except Exception:
         pass
+    r['bitperfect'] = get_bitperfect()
     return r
 
 
@@ -4263,9 +4294,19 @@ def _radio_link_set(**kw):
         _RADIO_LINK.update(kw)
 
 
+def _radio_cert_error(err):
+    """从 MPD 的报错里识别 HTTPS 证书过期 / 无效。"""
+    e = str(err or '').lower()
+    keys = ('certificate has expired', 'certificate is not yet valid', 'certificate verify failed',
+            'certificate verification failed', 'self-signed certificate', 'unable to get local issuer',
+            'ssl peer certificate', 'tls', 'ssl', 'certificate')
+    return ('电台 HTTPS 证书无效或已过期，无法建立安全连接' if any(k in e for k in keys) else '')
+
+
 def get_radio_link():
     with _RADIO_LINK_LOCK:
         d = dict(_RADIO_LINK)
+    d['cert_error'] = _radio_cert_error(d.get('error'))
     if d.get('state') == 'retrying' and d.get('next_ts'):
         d['retry_in'] = max(0, int(round(d['next_ts'] - time.time())))
     else:
@@ -4540,7 +4581,8 @@ class Handler(BaseHTTPRequestHandler):
                 if st.get('state') == 'stop':
                     cur = {}      # 停止后 MPD 仍会回上次的 currentsong（残留）→ 清掉
                 vol = None if DOCKER else get_volume()
-                self._send(200, {'status': st, 'song': cur, 'volume': vol, 'fx': get_fx(), 'fx_label': FX_LABEL[get_fx()], 'radio_link': get_radio_link()})
+                self._send(200, {'status': st, 'song': cur, 'volume': vol, 'fx': get_fx(), 'fx_label': FX_LABEL[get_fx()], 'radio_link': get_radio_link(),
+                                'bitperfect': get_bitperfect(), 'audio_chain': get_audio_chain()})
                 return
             if path == '/api/fx':
                 self._send(200, {'fx': get_fx(), 'label': FX_LABEL[get_fx()], 'order': FX_ORDER})
@@ -4914,6 +4956,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == '/api/audio/host':
                 self._send(200, set_host_output(b.get('card'), b.get('device', 0)))
+                return
+            if path == '/api/audio/bitperfect':
+                self._send(200, set_bitperfect(bool(b.get('on'))))
                 return
             if path == '/api/audio/apply':
                 if DOCKER:

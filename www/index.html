@@ -1496,6 +1496,15 @@ html.docker .set-tab[data-set="sys"],html.docker .set-tab[data-set="storage"],ht
           <div id="hostOutList"><div class="hint">检测中…</div></div>
           <div style="margin-top:10px"><button class="btn-sm" id="hostOutRefresh">重新检测</button></div>
         </div>
+
+        <div class="card marginb">
+          <h3>bit-perfect 直通（实验）</h3>
+          <div class="row">
+            <div class="row-txt"><span class="row-label">直通输出</span><span class="row-desc" id="bpDesc">—</span></div>
+            <div class="row-ctrl"><button class="switch" id="bpSwitch" aria-pressed="false"></button></div>
+          </div>
+          <div class="hint" style="padding:0">开启后 MPD 直接输出到声卡硬件（绕过 SoftMaster 音量与音效），音量请用功放 / 有源音箱控制。仅当文件采样率 / 位深与声卡支持完全一致时才是真正的 bit-perfect；不匹配时播放会报错。关闭即恢复 SoftMaster + 音效链。</div>
+        </div>
       </div>
 
       <!-- 网络 -->
@@ -1640,6 +1649,9 @@ html.docker .set-tab[data-set="sys"],html.docker .set-tab[data-set="storage"],ht
           </div>
           <div class="row">
             <div class="row-txt"><span class="row-label">播放引擎</span><span class="row-desc">MPD · ALSA · BlueALSA</span></div>
+          </div>
+          <div class="row">
+            <div class="row-txt"><span class="row-label">音频链路</span><span class="row-desc" id="aboutChain">—</span></div>
           </div>
         </div>
         <div class="card" style="margin-top:14px">
@@ -2208,6 +2220,7 @@ async function refreshOnce(){
     const s=await api('/api/state');
     S=s; S._ts=Date.now();
     applyRadioLink(s.radio_link);
+    if($('aboutChain')) $('aboutChain').textContent=s.audio_chain||'—';
     renderNow();
     syncWebAudio();
     if(immersive) updateFxRun();
@@ -2229,7 +2242,7 @@ function applyRadioLink(rl){
     return;
   }
   const n=Number(rl.attempt||0), wait=Math.max(0,Math.round(Number(rl.retry_in)||0));
-  $('radioBannerMsg').textContent='电台连接中断，正在自动重连'+(n?('（已重试 '+n+' 次）'):'')+(wait?(' · '+wait+' 秒后重试'):'');
+  $('radioBannerMsg').textContent=(rl.cert_error ? ('⚠ '+rl.cert_error+'，正在重试') : '电台连接中断，正在自动重连')+(n?('（已重试 '+n+' 次）'):'')+(wait?(' · '+wait+' 秒后重试') : '');
   b.classList.add('show');
   if(_radioLinkShown!=='retrying'){ toast('电台断流，正在自动重连…'); }
   _radioLinkShown='retrying';
@@ -3312,7 +3325,19 @@ function renderHostOutputs(){
 async function loadAudioCaps(){
   try{ audioCaps=await api('/api/audio'); }catch(e){ return; }
   renderHostOutputs();
+  if($('bpSwitch')){ const bp=!!audioCaps.bitperfect; $('bpSwitch').classList.toggle('on',bp); $('bpSwitch').setAttribute('aria-pressed',bp?'true':'false'); }
+  if($('bpDesc')) $('bpDesc').textContent = (audioCaps.bitperfect ? '已开启：MPD → hw 直通（SoftMaster/音效不生效）' : '关闭：SoftMaster 音量 + 音效正常（非 bit-perfect）');
 }
+$('bpSwitch') && ($('bpSwitch').onclick=async()=>{
+  const on=!$('bpSwitch').classList.contains('on');
+  if(on && !await uiConfirm('开启 bit-perfect 直通？会绕过 SoftMaster 音量与音效；仅当音频格式与声卡支持一致时才是真正的 bit-perfect，不匹配时播放会报错。')) return;
+  try{
+    toast('正在切换音频链路…');
+    const r=await post('/api/audio/bitperfect',{on});
+    toast(r.bitperfect?'bit-perfect 直通已开启':'已恢复 SoftMaster 链路');
+    await loadAudioCaps(); await refreshOnce();
+  }catch(e){ toast('切换失败：'+e.message); }
+});
 async function switchHostOutput(o){
   if(!await uiConfirm('把主机输出切到「'+o.name+'」？播放会短暂中断。')) return;
   try{
