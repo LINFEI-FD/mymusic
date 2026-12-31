@@ -14,7 +14,6 @@ RUN apt-get update \
 WORKDIR /opt/mymusic
 COPY server.py /opt/mymusic/
 COPY www/ /opt/mymusic/www/
-COPY tools/ /opt/mymusic/tools/
 COPY licenses/ /opt/mymusic/licenses/
 COPY licenses.json /opt/mymusic/
 COPY docker/entrypoint.sh /entrypoint.sh
