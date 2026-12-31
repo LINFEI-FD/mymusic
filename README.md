@@ -8,7 +8,7 @@
 
 MyMusic 自带中文网页界面：手机或电脑浏览器打开就能选歌、听电台、调音量；电视或旧显示器接上小主机，就是一台唱片机样子的播放器。底层用 MPD 播放，所以本地曲库、网络电台、AirPlay、UPnP/DLNA、蓝牙音箱和 SMB 共享都能用。
 
-[官网](https://mymusic.bogole.com/) · [下载](https://mymusic.bogole.com/download.html) · 当前版本 **v0.9.1**（2026-12-31，构建 R69）· 许可证 GPL-3.0-or-later
+[官网](https://mymusic.bogole.com/) · [下载](https://mymusic.bogole.com/download.html) · 当前版本 **v0.9.1**（2026-12-31，构建 R70）· 许可证 GPL-3.0-or-later
 
 ## 能做什么
 
@@ -38,11 +38,11 @@ MyMusic 自带中文网页界面：手机或电脑浏览器打开就能选歌、
 
 到 <https://mymusic.bogole.com/download.html> 下载镜像：
 
-- `MyMusic-X86_64-0.9.1.img.zst` —— 1,302,922,919 字节
-- SHA-256：`f060a5b0f7a19df1799970148a567f6da617423565b7666cabb1810d136b7ba1`
-- 解压后的 `.img`：15,758,000,128 字节（约 14.68 GiB），SHA-256 `f46a430867d8dd0c00ffd627614d5314a8b6c7befead5be681e42f24ed9a0dc4`
+- `MyMusic-X86_64-0.9.1.img.zst` —— 744,368,824 字节
+- SHA-256：`ee6152fafa99a04b57e610bbc4258041d6cc974d645b0ff2370bfaa6b54bfe5f`
+- 解压后的 `.img`：6,980,387,328 字节（约 6.50 GiB），SHA-256 `14baab1ec1ea78ddf49836ac5587b70de30624287b9a6753da1c6b9ac0fb3b72`
 
-用 Rufus（DD 模式）写到 16 GB 以上（建议 32 GB）的 U 盘，UEFI 启动后按中文向导安装即可。
+用 Rufus（DD 模式）写到 8 GB 以上（建议 16 GB）的 U 盘，UEFI 启动后按中文向导安装即可。
 
 ### 方式二：Debian 12 上从源码安装
 
