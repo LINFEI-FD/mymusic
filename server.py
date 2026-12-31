@@ -1609,6 +1609,9 @@ def list_mounts():
     seen = set()
     for src, tgt, fst in _mount_lines():
         if tgt.startswith('/media/'):
+            # overlayroot 的系统底层挂载不是 U 盘，不显示在“远程挂载”里
+            if tgt in ('/media/root-ro', '/media/root-rw'):
+                continue
             usb.append({'source': src, 'target': tgt, 'fs': fst, 'mounted': True})
         elif tgt.startswith('/mnt/NAS/'):
             nas.append({'source': src, 'target': tgt, 'fs': fst, 'mounted': True,
