@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """MyMusic 主机控制台 (tty1) —— 纯标准库文本 UI。
 由 mymusic-console.service 通过 fbterm 启动（fbterm 负责中文渲染）。
@@ -142,7 +142,6 @@ class App:
         self.install_err = ''
         self.inst_disk = ''
         self.inst_swap = 512
-        self.inst_size_gb = 0.0
         self.inst_progress = 0.0
         self.inst_stage = ''
         self.inst_mb_done = 0
@@ -320,37 +319,6 @@ class App:
                   self.C(YEL + '⚠ 所选磁盘的全部数据会被清空' + RESET)]
         return lines
 
-    def size_options(self):
-        sz = 0
-        for d in self.get_disks():
-            if d.get('dev') == self.inst_disk:
-                sz = d.get('size') or 0
-                break
-        gb = sz / 1000000000.0 if sz else 0
-        opts = [('整盘（自动扩展到整盘）', 0.0)]
-        for v in (4.5, 6.0, 8.0, 12.0, 16.0, 32.0, 64.0):
-            if gb and v < gb - 1.0:
-                opts.append(('%g GB（剩余空间之后可在网页分配）' % v, v))
-        opts.append(('自定义大小…', -1.0))
-        return opts
-
-    def screen_isize(self):
-        lines = ['', self.C(BOLD + '安装我的音乐 · 系统分区大小' + RESET), '']
-        for i, it in enumerate(self.size_options()):
-            lines.append(self.C(self.item(it[0], i == self.sel, 56)))
-        lines += ['', self.C(DIM + '↑↓ 选择 · Enter 下一步 · Esc 返回' + RESET)]
-        if self.inst_msg:
-            lines.append(self.C(YEL + self.inst_msg + RESET))
-        return lines
-
-    def screen_isizeinput(self):
-        lines = ['', self.C(BOLD + '安装我的音乐 · 自定义系统分区大小' + RESET), '',
-                 self.C('输入系统分区大小（GB）: ' + self.input_buf + '_'), '',
-                 self.C(DIM + '数字输入 · Enter 确认 · Esc 返回' + RESET)]
-        if self.inst_msg:
-            lines.append(self.C(YEL + self.inst_msg + RESET))
-        return lines
-
     def screen_iswap(self):
         lines = ['', self.C(BOLD + '安装我的音乐 · 设置 swap' + RESET), '']
         for i, it in enumerate(SWAP_OPTS):
@@ -451,7 +419,9 @@ class App:
                  self.C('磁盘：%s  %s' % (self.inst_disk, size)),
                  self.C('        ⚠ 将清空该磁盘的全部数据'),
                  self.C('swap：' + sw),
-                 self.C('系统分区：' + ('整盘（自动扩展）' if not self.inst_size_gb else ('%g GB' % self.inst_size_gb))),
+                 self.C('系统分区：4.5 GB（保持镜像布局）'),
+                 self.C('配置分区：1 GB（MYMUSIC_CONF）'),
+                 self.C('其余空间：安装后可在网页“存储空间”里分配'),
                  self.C('网络：' + net), '',
                  self.C('Enter 开始安装　　Esc 返回修改')]
         return lines
@@ -674,7 +644,7 @@ class App:
             return (False, str(e)[:100])
 
     def apply_size(self, tgt):
-        """按安装时的选择调整分区: inst_size_gb=0 → 扩到整盘; >0 → 指定 GB; swap 放盘尾"""
+        """只调整 swap（放盘尾或删除）；系统分区与 MYMUSIC_CONF 配置分区保持原布局。"""
         try:
             dump = subprocess.check_output(['sfdisk', '-d', tgt], text=True, timeout=10)
             sz = int(subprocess.check_output(['blockdev', '--getsz', tgt], text=True, timeout=5).strip())
@@ -683,36 +653,21 @@ class App:
                 if l.startswith('sector-size:'):
                     sector = int(l.split(':', 1)[1].strip())
             dlast = sz - 34
-            p2 = partname(tgt, 2)
             p3 = partname(tgt, 3)
-            st2 = 0
-            old_sz2 = 0
+            p4 = partname(tgt, 4)
+            p4_start = 0
             for l in dump.splitlines():
-                if l.startswith(p2):
+                if l.startswith(p4):
                     m = re.search(r'start=\s*(\d+)', l)
-                    st2 = int(m.group(1)) if m else 0
-                    m = re.search(r'size=\s*(\d+)', l)
-                    old_sz2 = int(m.group(1)) if m else 0
-            if not st2:
-                return (False, '无法读取 root 分区起点')
+                    p4_start = int(m.group(1)) if m else 0
             mb = int(self.inst_swap or 0)
             sw_sec = (mb * 1024 * 1024) // sector if mb else 0
-            full_root = dlast - sw_sec - st2 + 1
-            want = float(self.inst_size_gb or 0)
-            if want > 0:
-                root_sec = int(want * (1024 ** 3) // sector)
-                if root_sec > full_root:
-                    root_sec = full_root
-                if old_sz2 and root_sec < old_sz2:
-                    return (False, '系统分区不能小于当前 %.1f GB' % (old_sz2 * sector / 1024.0 ** 3))
-            else:
-                root_sec = full_root
+            if sw_sec and p4_start and (dlast - sw_sec + 1) <= p4_start:
+                return (False, '目标磁盘空间不足，无法同时保留配置分区和 swap')
             out = []
             for l in dump.splitlines():
                 if l.startswith('last-lba:'):
                     out.append('last-lba: %d' % dlast)
-                elif l.startswith(p2 + ' '):
-                    out.append(re.sub(r'size=\s*\d+', 'size=%d' % root_sec, l, count=1))
                 elif l.startswith(p3 + ' '):
                     if sw_sec:
                         l = re.sub(r'start=\s*\d+', 'start=%d' % (dlast - sw_sec + 1), l, count=1)
@@ -728,19 +683,20 @@ class App:
             subprocess.run(['blockdev', '--rereadpt', tgt], capture_output=True, timeout=15)
             subprocess.run(['partx', '-u', tgt], capture_output=True, timeout=15)
             time.sleep(1)
-            # p2/p3 换随机 PARTUUID（p1 ESP 不动：UEFI 启动项引用它的 PARTUUID）
-            for pn in (2, 3):
-                try:
-                    subprocess.run(['sfdisk', '--part-uuid', tgt, str(pn), str(uuid.uuid4())],
-                                   capture_output=True, timeout=20)
-                except Exception:
-                    pass
+            # p2/p3/p4 换随机 PARTUUID（p1 ESP 不动：UEFI 启动项引用它的 PARTUUID）
+            for pn in (2, 3, 4):
+                if os.path.exists(partname(tgt, pn)):
+                    try:
+                        subprocess.run(['sfdisk', '--part-uuid', tgt, str(pn), str(uuid.uuid4())],
+                                       capture_output=True, timeout=20)
+                    except Exception:
+                        pass
             if sw_sec:
                 subprocess.run(['mkswap', '-U', '35b4473f-27a0-41fe-abba-a421ce9f1714', p3],
                                capture_output=True, timeout=30)
             else:
                 os.makedirs('/mnt/mymusic-target', exist_ok=True)
-                if subprocess.run(['mount', p2, '/mnt/mymusic-target'], capture_output=True, timeout=20).returncode == 0:
+                if subprocess.run(['mount', partname(tgt, 2), '/mnt/mymusic-target'], capture_output=True, timeout=20).returncode == 0:
                     try:
                         fp = '/mnt/mymusic-target/etc/fstab'
                         with open(fp) as f:
@@ -750,15 +706,14 @@ class App:
                             f.write(tx2 + '\n')
                     finally:
                         subprocess.run(['umount', '/mnt/mymusic-target'], capture_output=True, timeout=20)
-            subprocess.run(['e2fsck', '-f', '-y', p2], capture_output=True, timeout=120)
-            subprocess.run(['resize2fs', p2], capture_output=True, timeout=600)
             subprocess.run(['sync'], timeout=60)
             return (True, '')
         except Exception as e:
             return (False, str(e)[:120])
 
     def _copy_used(self, src, tgt):
-        """只复制已用数据: GPT头 + partclone.vfat(EFI) + e2image(ext4) + mkswap(swap)"""
+        """只复制已用数据: GPT头 + partclone.vfat(EFI) + e2image(ext4) + mkswap(swap)；
+        目标 p4 配置分区格式化为空 ext4（MYMUSIC_CONF），首次启动由 overlayroot 建立上层。"""
         try:
             p1s, p2s, p3s = partname(src, 1), partname(src, 2), partname(src, 3)
             p1t, p2t, p3t = partname(tgt, 1), partname(tgt, 2), partname(tgt, 3)
@@ -823,6 +778,14 @@ class App:
                 swu = ''
             if swu:
                 subprocess.run(['mkswap', '-U', swu, p3t], capture_output=True, timeout=30)
+            p4s, p4t = partname(src, 4), partname(tgt, 4)
+            if os.path.exists(p4s) and os.path.exists(p4t):
+                self.inst_stage = '正在准备配置分区…'
+                self.draw(force=True)
+                r = subprocess.run(['mkfs.ext4', '-q', '-F', '-L', 'MYMUSIC_CONF', p4t],
+                                   capture_output=True, text=True, timeout=180)
+                if r.returncode != 0:
+                    return (False, '配置分区创建失败：' + ((r.stderr or r.stdout or '')[:100]))
             return (True, '')
         except Exception as e:
             return (False, '复制失败：' + str(e)[:110])
@@ -1104,8 +1067,7 @@ class App:
     # ---------- drawing ----------
     def build(self):
         m = {'welcome': self.screen_welcome, 'sshinfo': self.screen_sshinfo,
-             'idisk': self.screen_idisk, 'isize': self.screen_isize, 'isizeinput': self.screen_isizeinput,
-             'iswap': self.screen_iswap, 'inet': self.screen_inet,
+             'idisk': self.screen_idisk, 'iswap': self.screen_iswap, 'inet': self.screen_inet,
              'iwifi': self.screen_iwifi, 'iwifipw': self.screen_iwifipw, 'isum': self.screen_isum,
              'installing': self.screen_installing,
              'installed': self.screen_installed, 'installfail': self.screen_installfail,
@@ -1189,60 +1151,11 @@ class App:
                 self.sel = (self.sel + 1) % len(ds)
             elif ds and k == 'enter':
                 self.inst_disk = ds[self.sel % len(ds)]['dev']
-                self.inst_size_gb = 0.0
                 self.inst_msg = ''
-                self.screen = 'isize'
-                self.sel = 0
+                self.screen = 'iswap'
+                self.sel = 1
             elif k == 'esc':
                 self.screen = 'welcome'
-
-        elif sc == 'isize':
-            n = len(self.size_options())
-            if k == 'up':
-                self.sel = (self.sel - 1) % n
-            elif k == 'down':
-                self.sel = (self.sel + 1) % n
-            elif k == 'enter':
-                opts = self.size_options()
-                v = opts[self.sel % n][1]
-                self.inst_msg = ''
-                if v < 0:
-                    self.input_buf = ''
-                    self.screen = 'isizeinput'
-                else:
-                    self.inst_size_gb = v
-                    self.screen = 'iswap'
-                    self.sel = 1
-            elif k == 'esc':
-                self.screen = 'idisk'
-
-        elif sc == 'isizeinput':
-            if k == 'enter':
-                try:
-                    v = float(self.input_buf)
-                except Exception:
-                    v = -1
-                if v >= 1.0:
-                    cur = self._root_part_gb_now()
-                    if cur and v < cur - 0.05:
-                        self.inst_msg = '不能小于当前系统分区（约 %.1f GB）' % cur
-                    else:
-                        self.inst_size_gb = v
-                        self.inst_msg = ''
-                        self.input_buf = ''
-                        self.screen = 'iswap'
-                        self.sel = 1
-                else:
-                    self.inst_msg = '请输入数字（GB），不能小于当前系统分区'
-            elif k == 'esc':
-                self.input_buf = ''
-                self.inst_msg = ''
-                self.screen = 'isize'
-            elif k == 'backspace':
-                self.input_buf = self.input_buf[:-1]
-            elif len(k) == 1 and (k.isdigit() or k == '.'):
-                if len(self.input_buf) < 8:
-                    self.input_buf += k
 
         elif sc == 'iswap':
             if k == 'up':
@@ -1254,7 +1167,7 @@ class App:
                 self.screen = 'inet'
                 self.sel = 0
             elif k == 'esc':
-                self.screen = 'isize'
+                self.screen = 'idisk'
 
         elif sc == 'inet':
             items = self.net_menu()
