@@ -38,9 +38,9 @@ MyMusic 自带中文网页界面：手机或电脑浏览器打开就能选歌、
 
 到 <https://mymusic.bogole.com/download.html> 下载镜像：
 
-- `MyMusic-X86_64-0.9.1.img.zst` —— 1,302,892,983 字节
-- SHA-256：`8332a72a6d32c9bfa25cb2a2bbb709c4b43f97b1536103e29b2a120e55203dc5`
-- 解压后的 `.img`：15,758,000,128 字节（约 14.68 GiB），SHA-256 `5a1fc67017fa110529337bef6c9151d4eabcc87df3c14215a7d8b22c861c5753`
+- `MyMusic-X86_64-0.9.1.img.zst` —— 1,302,922,919 字节
+- SHA-256：`f060a5b0f7a19df1799970148a567f6da617423565b7666cabb1810d136b7ba1`
+- 解压后的 `.img`：15,758,000,128 字节（约 14.68 GiB），SHA-256 `f46a430867d8dd0c00ffd627614d5314a8b6c7befead5be681e42f24ed9a0dc4`
 
 用 Rufus（DD 模式）写到 16 GB 以上（建议 32 GB）的 U 盘，UEFI 启动后按中文向导安装即可。
 
