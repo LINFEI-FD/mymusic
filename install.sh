@@ -61,7 +61,7 @@ run install -d "$PREFIX/www"
 run cp -a "$SRC/server.py" "$PREFIX/server.py"
 run cp -a "$SRC/www/." "$PREFIX/www/"
 run chmod 755 "$PREFIX/server.py"
-run cp -a "$SRC/mpd.conf.portable" "$PREFIX/mpd.conf.portable"
+run cp -a "$SRC/system/mpd.conf.portable" "$PREFIX/mpd.conf.portable"
 run cp -a "$SRC/config.example.json" "$PREFIX/config.example.json"
 run cp -a "$SRC/licenses.json" "$PREFIX/licenses.json"
 
@@ -96,7 +96,7 @@ if [ "$NO_MPD" = 0 ]; then
   if [ -f "$MPDCONF" ] && [ ! -f "$MPDCONF.pre-mymusic" ]; then
     run cp -a "$MPDCONF" "$MPDCONF.pre-mymusic"
   fi
-  run cp "$SRC/mpd.conf.portable" "$MPDCONF"
+  run cp "$SRC/system/mpd.conf.portable" "$MPDCONF"
 fi
 
 # ---------- 6. systemd ----------
@@ -125,55 +125,55 @@ UNIT
 fi
 
 # ---------- 6a. upmpdcli 外部音量脚本 ----------
-if [ -f "$SRC/upmpdcli-getvolume.sh" ]; then
+if [ -f "$SRC/system/upmpdcli-getvolume.sh" ]; then
   say "upmpdcli 音量脚本 → /usr/local/bin"
-  run install -m 755 "$SRC/upmpdcli-getvolume.sh" /usr/local/bin/mymusic-getvolume
-  run install -m 755 "$SRC/upmpdcli-setvolume.sh" /usr/local/bin/mymusic-setvolume
+  run install -m 755 "$SRC/system/upmpdcli-getvolume.sh" /usr/local/bin/mymusic-getvolume
+  run install -m 755 "$SRC/system/upmpdcli-setvolume.sh" /usr/local/bin/mymusic-setvolume
 fi
 
 # ---------- 6b. USB 音乐自动挂载 ----------
-if [ -f "$SRC/90-usb-music.rules" ]; then
+if [ -f "$SRC/system/90-usb-music.rules" ]; then
   say "USB 音乐自动挂载 (udev)"
-  run install -m 755 "$SRC/usb-music-mount.sh" /usr/local/sbin/usb-music-mount.sh
-  run install -m 755 "$SRC/usb-music-umount.sh" /usr/local/sbin/usb-music-umount.sh
-  run install -m 644 "$SRC/90-usb-music.rules" /etc/udev/rules.d/90-usb-music.rules
+  run install -m 755 "$SRC/system/usb-music-mount.sh" /usr/local/sbin/usb-music-mount.sh
+  run install -m 755 "$SRC/system/usb-music-umount.sh" /usr/local/sbin/usb-music-umount.sh
+  run install -m 644 "$SRC/system/90-usb-music.rules" /etc/udev/rules.d/90-usb-music.rules
   if command -v udevadm >/dev/null 2>&1; then run udevadm control --reload-rules || warn "udevadm reload 失败（可忽略）"; fi
 fi
 
 # ---------- 6c. 蓝牙自动重连 timer ----------
-if [ -f "$SRC/wom-bt-autoconnect.sh" ]; then
+if [ -f "$SRC/system/wom-bt-autoconnect.sh" ]; then
   say "蓝牙自动重连 timer"
-  run install -m 755 "$SRC/wom-bt-autoconnect.sh" /usr/local/bin/wom-bt-autoconnect.sh
-  run install -m 644 "$SRC/wom-bt-autoconnect.service" /etc/systemd/system/wom-bt-autoconnect.service
-  run install -m 644 "$SRC/wom-bt-autoconnect.timer" /etc/systemd/system/wom-bt-autoconnect.timer
+  run install -m 755 "$SRC/system/wom-bt-autoconnect.sh" /usr/local/bin/wom-bt-autoconnect.sh
+  run install -m 644 "$SRC/system/wom-bt-autoconnect.service" /etc/systemd/system/wom-bt-autoconnect.service
+  run install -m 644 "$SRC/system/wom-bt-autoconnect.timer" /etc/systemd/system/wom-bt-autoconnect.timer
 fi
 
 # ---------- 6d. wsdd（Windows 网络发现）wrapper + unit ----------
-if [ -f "$SRC/wsdd-run.sh" ]; then
+if [ -f "$SRC/system/wsdd-run.sh" ]; then
   say "wsdd 包装脚本 + unit"
-  run install -m 755 "$SRC/wsdd-run.sh" /usr/local/bin/mymusic-wsdd
-  run install -m 644 "$SRC/wsdd.service" /etc/systemd/system/wsdd.service
+  run install -m 755 "$SRC/system/wsdd-run.sh" /usr/local/bin/mymusic-wsdd
+  run install -m 644 "$SRC/system/wsdd.service" /etc/systemd/system/wsdd.service
 fi
 
 # ---------- 6e. shairport-sync / upmpdcli 配置模板 ----------
 HOSTSHORT="$(hostname -s 2>/dev/null || hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || echo mymusic)"
 HOSTSHORT="${HOSTSHORT%%.*}"
-if [ -f "$SRC/shairport-sync.conf.portable" ]; then
+if [ -f "$SRC/system/shairport-sync.conf.portable" ]; then
   say "shairport-sync 配置 → /etc/shairport-sync.conf"
   if [ -f /etc/shairport-sync.conf ] && [ ! -f /etc/shairport-sync.conf.pre-mymusic ]; then
     run cp -a /etc/shairport-sync.conf /etc/shairport-sync.conf.pre-mymusic
   fi
   if [ "$DRY" = 1 ]; then echo "  [dry-run] 写 /etc/shairport-sync.conf (name=$HOSTSHORT)"
-  else sed "s/{{HOSTNAME}}/$HOSTSHORT/g" "$SRC/shairport-sync.conf.portable" > /etc/shairport-sync.conf
+  else sed "s/{{HOSTNAME}}/$HOSTSHORT/g" "$SRC/system/shairport-sync.conf.portable" > /etc/shairport-sync.conf
   fi
 fi
-if [ -f "$SRC/upmpdcli.conf.portable" ]; then
+if [ -f "$SRC/system/upmpdcli.conf.portable" ]; then
   say "upmpdcli 配置 → /etc/upmpdcli.conf"
   if [ -f /etc/upmpdcli.conf ] && [ ! -f /etc/upmpdcli.conf.pre-mymusic ]; then
     run cp -a /etc/upmpdcli.conf /etc/upmpdcli.conf.pre-mymusic
   fi
   if [ "$DRY" = 1 ]; then echo "  [dry-run] 写 /etc/upmpdcli.conf (friendlyname=$HOSTSHORT)"
-  else sed "s/{{HOSTNAME}}/$HOSTSHORT/g" "$SRC/upmpdcli.conf.portable" > /etc/upmpdcli.conf
+  else sed "s/{{HOSTNAME}}/$HOSTSHORT/g" "$SRC/system/upmpdcli.conf.portable" > /etc/upmpdcli.conf
   fi
 fi
 
@@ -181,7 +181,7 @@ fi
 say "文档 / 许可 → /usr/share/doc/mymusic/"
 run install -d /usr/share/doc/mymusic/licenses/copyright
 run cp -a "$SRC/LICENSE" /usr/share/doc/mymusic/LICENSE
-run cp -a "$SRC/THIRD-PARTY-NOTICES.md" /usr/share/doc/mymusic/
+run cp -a "$SRC/docs/THIRD-PARTY-NOTICES.md" /usr/share/doc/mymusic/
 run cp -a "$SRC/licenses/." /usr/share/doc/mymusic/licenses/
 for p in mpd bluez-alsa-utils shairport-sync upmpdcli samba avahi-daemon python3; do
   if [ -f "/usr/share/doc/$p/copyright" ]; then

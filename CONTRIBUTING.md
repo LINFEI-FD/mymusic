@@ -10,7 +10,7 @@
 
 ## 改代码前
 
-1. 先读 `INSTALL.md` 与 `PORTABILITY.md`
+1. 先读 [docs/INSTALL.md](docs/INSTALL.md) 和 README
 2. `python3 -m py_compile server.py` 确认语法
 3. 改前端后，用浏览器打开 `http://<设备IP>:8088/` 做一次手动回归
 4. 涉及系统配置（MPD / ALSA / systemd / 存储）的改动，请在真机或 VM 上验证后再提 PR
